@@ -109,9 +109,22 @@
         }
 
         var table = $('#productTable');
+
+        // Instead of DataTables' "Processing..." popup, fade the current rows while the next page loads. Only after
+        // 150 ms, so fast responses don't flicker.
+        var loadingTimeout = null;
+        table.on('processing.dt', function (e, settings, processing) {
+            clearTimeout(loadingTimeout);
+            if (processing) {
+                loadingTimeout = setTimeout(function () { table.addClass('table-loading'); }, 150);
+            } else {
+                table.removeClass('table-loading');
+            }
+        });
+
         var dataTable = table.DataTable({
             serverSide: true,
-            processing: true,
+            processing: false,
             ajax: {url: dataUrl},
             pageLength: 50,
             order: [
