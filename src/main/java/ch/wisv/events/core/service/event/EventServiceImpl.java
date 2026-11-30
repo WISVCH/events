@@ -56,16 +56,6 @@ public class EventServiceImpl implements EventService {
     }
 
     /**
-     * Get all Events.
-     *
-     * @return Collection of Events
-     */
-    @Override
-    public List<Event> getAll() {
-        return eventRepository.findAll();
-    }
-
-    /**
      * One page of event summaries for the admin overview. The search behaves like the DataTables client-side search
      * it replaces: the text is split into words ("double quotes" keep a phrase together), and every word must match
      * the title, the start date-time (e.g. "2024-03" or "2024-03-01T19:00"), the organizer or the status.

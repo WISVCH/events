@@ -18,13 +18,6 @@ import org.springframework.data.domain.Pageable;
 public interface EventService {
 
     /**
-     * Get all Events.
-     *
-     * @return Collection of Events
-     */
-    List<Event> getAll();
-
-    /**
      * One page of event summaries for the admin overview, without loading Event entities or their products.
      *
      * @param search   free text, split into words that must all match the title, start date-time, organizer name
