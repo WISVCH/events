@@ -5,6 +5,7 @@ import ch.wisv.events.EventsApplicationTest;
 import ch.wisv.events.core.model.order.Order;
 import ch.wisv.events.core.model.order.OrderStatus;
 import ch.wisv.events.core.model.order.PaymentMethod;
+import ch.wisv.events.core.model.product.Product;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -139,6 +140,9 @@ public class WebshopPaymentControllerTest extends ControllerTest {
     @Test
     public void testPaymentReservation() throws Exception {
         Order order = this.createPaymentOrder(OrderStatus.ASSIGNED, "events-webshop");
+        Product product = order.getOrderProducts().get(0).getProduct();
+        product.setReservable(true);
+        productRepository.saveAndFlush(product);
 
         mockMvc.perform(get("/checkout/" + order.getPublicReference() + "/payment/reservation"))
                 .andExpect(status().is3xxRedirection())
@@ -146,6 +150,19 @@ public class WebshopPaymentControllerTest extends ControllerTest {
 
         Order optional = orderService.getByReference(order.getPublicReference());
         assertEquals(OrderStatus.RESERVATION, optional.getStatus());
+    }
+
+    @Test
+    public void testPaymentReservationNotReservable() throws Exception {
+        Order order = this.createPaymentOrder(OrderStatus.ASSIGNED, "events-webshop");
+        Product product = order.getOrderProducts().get(0).getProduct();
+        product.setReservable(false);
+        productRepository.saveAndFlush(product);
+
+        this.requestPaymentCheckoutException(order, "/payment/reservation", WebshopPaymentController.ERROR_ORDER_NOT_RESERVABLE);
+
+        assertEquals(OrderStatus.ASSIGNED, orderService.getByReference(order.getPublicReference()).getStatus());
+        assertEquals(0, productRepository.findById(product.getId()).orElseThrow().getReserved());
     }
 
     @Test
