@@ -7,6 +7,7 @@ import ch.wisv.events.core.model.product.Product;
 import ch.wisv.events.utils.LdapGroup;
 import com.google.common.collect.ImmutableList;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import static org.junit.Assert.assertEquals;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -190,8 +191,11 @@ public class DashboardEventControllerTest extends ControllerTest {
     private Event createEventAt(String title, LocalDateTime start, LdapGroup organizedBy) {
         Event event = this.createEvent();
         event.setTitle(title);
-        event.setStart(start);
-        event.setEnding(start.plusHours(1));
+        // Postgres keeps microseconds, LocalDateTime.now() on Linux has nanoseconds: truncate so the value that is read
+        // back from the database equals the one in memory.
+        LocalDateTime truncated = start.truncatedTo(ChronoUnit.SECONDS);
+        event.setStart(truncated);
+        event.setEnding(truncated.plusHours(1));
         event.setOrganizedBy(organizedBy);
         return eventRepository.saveAndFlush(event);
     }
