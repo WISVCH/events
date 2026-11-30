@@ -2,7 +2,10 @@ package ch.wisv.events.admin.controller;
 
 import ch.wisv.events.core.exception.normal.EventInvalidException;
 import ch.wisv.events.core.exception.normal.EventNotFoundException;
+import ch.wisv.events.admin.utils.DataTablesResponse;
+import ch.wisv.events.admin.utils.EventTableRow;
 import ch.wisv.events.core.model.event.Event;
+import ch.wisv.events.core.model.event.EventOverviewRow;
 import ch.wisv.events.core.model.event.EventStatus;
 import ch.wisv.events.core.model.ticket.Ticket;
 import ch.wisv.events.core.model.ticket.TicketStatus;
@@ -18,6 +21,10 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.springframework.core.io.InputStreamResource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -31,7 +38,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
@@ -41,6 +50,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping(value = "/administrator/events")
 @PreAuthorize("hasRole('ADMIN')")
 public class DashboardEventController extends DashboardController {
+
+    /** Upper bound for the page size the overview's data endpoint will return. */
+    static final int MAX_PAGE_SIZE = 200;
 
     /** EventService. */
     private final EventService eventService;
@@ -82,10 +94,49 @@ public class DashboardEventController extends DashboardController {
      * @return path to Thymeleaf template
      */
     @GetMapping()
-    public String index(Model model) {
-        model.addAttribute(OBJ_EVENTS, eventService.getAll());
-
+    public String index() {
+        // Rows are loaded page by page from /administrator/events/data by DataTables.
         return "admin/events/index";
+    }
+
+    /**
+     * DataTables server-side endpoint for the events overview: one page of events, searched and sorted in the
+     * database. Only the title (column 0) and start (column 1) columns are sortable; the default is start descending.
+     *
+     * @param draw        DataTables draw counter, echoed back
+     * @param start       offset of the first row
+     * @param length      page size, 1..MAX_PAGE_SIZE (anything else is rejected with 400, so offsets stay aligned)
+     * @param search      free-text search
+     * @param orderColumn index of the column to sort on
+     * @param orderDir    "asc" or "desc"
+     *
+     * @return DataTablesResponse with EventTableRow rows
+     */
+    @GetMapping("/data")
+    @ResponseBody
+    public DataTablesResponse<EventTableRow> data(
+            @RequestParam(defaultValue = "0") int draw,
+            @RequestParam(defaultValue = "0") int start,
+            @RequestParam(defaultValue = "50") int length,
+            @RequestParam(name = "search[value]", required = false) String search,
+            @RequestParam(name = "order[0][column]", defaultValue = "1") int orderColumn,
+            @RequestParam(name = "order[0][dir]", defaultValue = "desc") String orderDir
+    ) {
+        if (length < 1 || length > MAX_PAGE_SIZE || start < 0 || start % length != 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "length must be 1.." + MAX_PAGE_SIZE + " and start a non-negative multiple of length");
+        }
+        Sort.Direction direction = "asc".equalsIgnoreCase(orderDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
+        String sortProperty = orderColumn == 0 ? "title" : "start";
+        Sort sort = Sort.by(direction, sortProperty).and(Sort.by(Sort.Direction.DESC, "id"));
+        Pageable pageable = PageRequest.of(start / length, length, sort);
+
+        Page<EventOverviewRow> page = eventService.getOverview(search, pageable);
+        long total = (search == null || search.isBlank()) ? page.getTotalElements() : eventService.count();
+
+        return new DataTablesResponse<>(
+                draw, total, page.getTotalElements(), page.getContent().stream().map(EventTableRow::of).toList()
+        );
     }
 
     /**

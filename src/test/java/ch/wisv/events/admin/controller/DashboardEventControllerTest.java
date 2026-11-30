@@ -3,6 +3,8 @@ package ch.wisv.events.admin.controller;
 import ch.wisv.events.ControllerTest;
 import ch.wisv.events.EventsApplicationTest;
 import ch.wisv.events.core.model.event.Event;
+import ch.wisv.events.core.model.product.Product;
+import ch.wisv.events.utils.LdapGroup;
 import com.google.common.collect.ImmutableList;
 import java.time.LocalDateTime;
 import static org.junit.Assert.assertEquals;
@@ -15,6 +17,7 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -27,12 +30,179 @@ public class DashboardEventControllerTest extends ControllerTest {
 
     @Test
     public void testIndex() throws Exception {
-        Event event = this.createEvent();
+        this.createEvent();
 
+        // Rows are no longer rendered server-side; the page loads them from /administrator/events/data.
         mockMvc.perform(get("/administrator/events"))
                 .andExpect(status().is2xxSuccessful())
                 .andExpect(view().name("admin/events/index"))
-                .andExpect(model().attribute("events", ImmutableList.of(event)));
+                .andExpect(model().attributeDoesNotExist("events"));
+    }
+
+    @Test
+    public void testDataSumsSoldAndReservedOverProducts() throws Exception {
+        Event event = this.createEventAt("With products", LocalDateTime.now().plusDays(1), LdapGroup.BEHEER);
+        this.linkProduct(event, 3, 1);
+        this.linkProduct(event, 5, 2);
+        this.createEventAt("Without products", LocalDateTime.now().plusDays(2), LdapGroup.BEHEER);
+
+        mockMvc.perform(get("/administrator/events/data").param("draw", "7"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.draw").value(7))
+                .andExpect(jsonPath("$.recordsTotal").value(2))
+                .andExpect(jsonPath("$.recordsFiltered").value(2))
+                // default order: start descending
+                .andExpect(jsonPath("$.data[0].title").value("Without products"))
+                .andExpect(jsonPath("$.data[0].sold").value(0))
+                .andExpect(jsonPath("$.data[0].soldProgress").value(0.0))
+                .andExpect(jsonPath("$.data[1].title").value("With products"))
+                .andExpect(jsonPath("$.data[1].key").value(event.getKey()))
+                .andExpect(jsonPath("$.data[1].sold").value(8))
+                .andExpect(jsonPath("$.data[1].target").value(100))
+                .andExpect(jsonPath("$.data[1].soldProgress").value(8.0))
+                .andExpect(jsonPath("$.data[1].reservedProgress").value(3.0))
+                .andExpect(jsonPath("$.data[1].status").value("NOT_PUBLISHED"))
+                .andExpect(jsonPath("$.data[1].organizedBy").value("Beheer"))
+                .andExpect(jsonPath("$.data[1].start").value(event.getStart().toString()));
+    }
+
+    @Test
+    public void testDataPagingAndSortByStart() throws Exception {
+        LocalDateTime base = LocalDateTime.now().plusDays(1);
+        for (int i = 0; i < 5; i++) {
+            this.createEventAt("Event " + i, base.plusDays(i), LdapGroup.BEHEER);
+        }
+
+        mockMvc.perform(get("/administrator/events/data")
+                        .param("start", "2").param("length", "2")
+                        .param("order[0][column]", "1").param("order[0][dir]", "asc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.recordsTotal").value(5))
+                .andExpect(jsonPath("$.recordsFiltered").value(5))
+                .andExpect(jsonPath("$.data.length()").value(2))
+                .andExpect(jsonPath("$.data[0].title").value("Event 2"))
+                .andExpect(jsonPath("$.data[1].title").value("Event 3"));
+    }
+
+    @Test
+    public void testDataSortByTitle() throws Exception {
+        LocalDateTime base = LocalDateTime.now().plusDays(1);
+        this.createEventAt("Bravo", base, LdapGroup.BEHEER);
+        this.createEventAt("Alpha", base.plusDays(1), LdapGroup.BEHEER);
+        this.createEventAt("Charlie", base.plusDays(2), LdapGroup.BEHEER);
+
+        mockMvc.perform(get("/administrator/events/data")
+                        .param("order[0][column]", "0").param("order[0][dir]", "asc"))
+                .andExpect(jsonPath("$.data[0].title").value("Alpha"))
+                .andExpect(jsonPath("$.data[1].title").value("Bravo"))
+                .andExpect(jsonPath("$.data[2].title").value("Charlie"));
+    }
+
+    @Test
+    public void testDataSearchByTitleOrganizerAndStatus() throws Exception {
+        LocalDateTime base = LocalDateTime.now().plusDays(1);
+        // Title deliberately does not contain the organizer name, so the organizer search is tested on its own.
+        this.createEventAt("Tasting evening", base, LdapGroup.CHOCO);
+        this.createEventAt("Symposium", base.plusDays(1), LdapGroup.BEHEER);
+
+        // title, case-insensitive
+        mockMvc.perform(get("/administrator/events/data").param("search[value]", "SYMPO"))
+                .andExpect(jsonPath("$.recordsTotal").value(2))
+                .andExpect(jsonPath("$.recordsFiltered").value(1))
+                .andExpect(jsonPath("$.data[0].title").value("Symposium"));
+
+        // organizer display name
+        mockMvc.perform(get("/administrator/events/data").param("search[value]", "choco"))
+                .andExpect(jsonPath("$.recordsFiltered").value(1))
+                .andExpect(jsonPath("$.data[0].title").value("Tasting evening"));
+
+        // status (both test events are NOT_PUBLISHED)
+        mockMvc.perform(get("/administrator/events/data").param("search[value]", "not published"))
+                .andExpect(jsonPath("$.recordsFiltered").value(2));
+
+        // LIKE wildcards in the search text are matched literally
+        mockMvc.perform(get("/administrator/events/data").param("search[value]", "%"))
+                .andExpect(jsonPath("$.recordsFiltered").value(0));
+    }
+
+    @Test
+    public void testDataSearchMultipleWordsMustAllMatch() throws Exception {
+        LocalDateTime base = LocalDateTime.now().plusDays(1);
+        this.createEventAt("Tasting evening", base, LdapGroup.CHOCO);
+        this.createEventAt("Tasting afternoon", base.plusDays(1), LdapGroup.BEHEER);
+        this.createEventAt("Lecture evening", base.plusDays(2), LdapGroup.CHOCO);
+
+        // Every word must match some column: "choco" (organizer) AND "evening" (title) excludes "Tasting afternoon".
+        mockMvc.perform(get("/administrator/events/data").param("search[value]", "choco evening"))
+                .andExpect(jsonPath("$.recordsFiltered").value(2));
+        mockMvc.perform(get("/administrator/events/data").param("search[value]", "  tasting   CHOCO "))
+                .andExpect(jsonPath("$.recordsFiltered").value(1))
+                .andExpect(jsonPath("$.data[0].title").value("Tasting evening"));
+
+        // a quoted phrase is one term
+        mockMvc.perform(get("/administrator/events/data").param("search[value]", "\"tasting evening\""))
+                .andExpect(jsonPath("$.recordsFiltered").value(1))
+                .andExpect(jsonPath("$.data[0].title").value("Tasting evening"));
+    }
+
+    @Test
+    public void testDataSearchByStartDate() throws Exception {
+        this.createEventAt("March event", LocalDateTime.of(2031, 3, 14, 19, 30), LdapGroup.BEHEER);
+        this.createEventAt("April event", LocalDateTime.of(2031, 4, 2, 19, 30), LdapGroup.BEHEER);
+
+        mockMvc.perform(get("/administrator/events/data").param("search[value]", "2031-03"))
+                .andExpect(jsonPath("$.recordsFiltered").value(1))
+                .andExpect(jsonPath("$.data[0].title").value("March event"));
+
+        // the format the table shows (LocalDateTime#toString)
+        mockMvc.perform(get("/administrator/events/data").param("search[value]", "2031-04-02T19:30"))
+                .andExpect(jsonPath("$.recordsFiltered").value(1))
+                .andExpect(jsonPath("$.data[0].title").value("April event"));
+
+        mockMvc.perform(get("/administrator/events/data").param("search[value]", "2031"))
+                .andExpect(jsonPath("$.recordsFiltered").value(2));
+    }
+
+    @Test
+    public void testDataRejectsInvalidPaging() throws Exception {
+        mockMvc.perform(get("/administrator/events/data").param("length", "-1"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/administrator/events/data").param("length", "500"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/administrator/events/data").param("start", "-50"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/administrator/events/data").param("start", "25").param("length", "50"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    public void testDataProgressMatchesEventForZeroTarget() throws Exception {
+        Event event = this.createEventAt("Zero target", LocalDateTime.now().plusDays(1), LdapGroup.BEHEER);
+        event.setTarget(0);
+        eventRepository.saveAndFlush(event);
+        this.linkProduct(event, 4, 0);
+
+        mockMvc.perform(get("/administrator/events/data"))
+                .andExpect(jsonPath("$.data[0].soldProgress").value(event.calcSoldProgress()))
+                .andExpect(jsonPath("$.data[0].reservedProgress").value(event.calcReservedProcess()));
+    }
+
+    private Event createEventAt(String title, LocalDateTime start, LdapGroup organizedBy) {
+        Event event = this.createEvent();
+        event.setTitle(title);
+        event.setStart(start);
+        event.setEnding(start.plusHours(1));
+        event.setOrganizedBy(organizedBy);
+        return eventRepository.saveAndFlush(event);
+    }
+
+    private void linkProduct(Event event, int sold, int reserved) {
+        Product product = this.createProduct();
+        product.setSold(sold);
+        product.setReserved(reserved);
+        event.addProduct(product);
+        productRepository.saveAndFlush(product);
+        eventRepository.saveAndFlush(event);
     }
 
     @Test
