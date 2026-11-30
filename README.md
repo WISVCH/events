@@ -29,7 +29,8 @@ mock OIDC login server, so you can log in without access to the real CH login.
    use **Rebuild Container**).
 2. In the container, run `./gradlew bootRun`. The `devcontainer` profile (`config/application-devcontainer.yml`) is
    active and seeds development data into an empty database.
-3. Open http://localhost:8080 and log in with one of the mock accounts:
+3. Open http://localhost:8080/events and log in with one of the mock accounts (the admin panel is at
+   http://localhost:8080/events/administrator):
 
    | Username      | Password | Groups              | Role  |
    |---------------|----------|---------------------|-------|
