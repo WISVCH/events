@@ -11,9 +11,6 @@ abstract class DashboardController {
     /** Flash message key error. */
     static final String FLASH_ERROR = "error";
 
-    /** Object key customers. */
-    static final String OBJ_CUSTOMERS = "customers";
-
     /** Object key customer. */
     static final String OBJ_CUSTOMER = "customer";
 
@@ -25,9 +22,6 @@ abstract class DashboardController {
 
     /** Object key order. */
     static final String OBJ_ORDER = "order";
-
-    /** Object key products. */
-    static final String OBJ_PRODUCTS = "products";
 
     /** Object key product. */
     static final String OBJ_PRODUCT = "product";

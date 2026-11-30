@@ -46,16 +46,6 @@ public class CustomerServiceImpl implements CustomerService {
         this.orderRepository = orderRepository;
     }
 
-    /**
-     * Get all customers.
-     *
-     * @return list of all customers
-     */
-    @Override
-    public List<Customer> getAllCustomers() {
-        return customerRepository.findAll();
-    }
-
     @Override
     public Page<CustomerOverviewRow> getOverview(String search, Pageable pageable) {
         return customerRepository.findOverview(OverviewSearch.containsPatterns(search), pageable);

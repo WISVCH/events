@@ -17,13 +17,6 @@ import java.util.List;
 public interface CustomerService {
 
     /**
-     * Get all customers.
-     *
-     * @return list of all customers
-     */
-    List<Customer> getAllCustomers();
-
-    /**
      * One page of customer summaries for the admin overview, without loading Customer entities.
      *
      * @param search   free text, split into words that must all occur in the name, e-mail or sub (case-insensitive);
