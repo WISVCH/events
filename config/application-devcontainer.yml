@@ -56,18 +56,22 @@ spring:
       client:
         provider:
           wisvchconnect:
-            issuer-uri: https://connect.ch.tudelft.nl
-            clientUri: http://localhost:8080/events
+            # Mock OIDC server from .devcontainer/docker-compose.yml (service "oidc"). It shares the
+            # network namespace with the app and VS Code forwards port 3093, so this URL works for
+            # both the app and the browser. The real CH login does not accept the devcontainer client.
+            issuer-uri: http://localhost:3093
         registration:
           wisvchconnect:
-            client-id: events-devcontainer
-            client-secret: AN6tZXQea8gFFfDgs_hoUDeiBXPh6CZuvZFE9kBgxzQ2MoHgVzWkPrtSMrNpn75Ems9v4iaz6gRFf0ECY4Q8YEE
+            client-id: events.devcontainer
+            client-secret: ""
+            # Public client (no secret); Spring adds PKCE automatically.
+            client-authentication-method: none
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
             scope:
-              - auth
+              - openid
               - profile
               - email
-              - openid
-              - auth
+              - roles
 
 logging.level.web: DEBUG
 
@@ -85,7 +89,8 @@ wisvch.connect:
   admin-groups:
     - hoothub
     - beheer
-  claimName: google_groups
+  # The mock OIDC server puts the groups in the "groups" claim (CH Connect uses "google_groups").
+  claimName: groups
 
 # CH Events Configuration
 wisvch.events:

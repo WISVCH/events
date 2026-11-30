@@ -6,7 +6,7 @@
         {
             "label": "bootRun",
             "type": "shell",
-            "command": "gradle bootRun"
+            "command": "./gradlew bootRun"
         }
     ]
 }

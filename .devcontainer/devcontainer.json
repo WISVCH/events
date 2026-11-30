@@ -5,24 +5,24 @@
   "dockerComposeFile": "docker-compose.yml",
   "service": "app",
   "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
-  // Features to add to the dev container. More info: https://containers.dev/features.
-  "features": {
-    "ghcr.io/devcontainers/features/java:1.6.0": {
-      "installGradle": "true"
-    }
-  },
   // Use 'forwardPorts' to make a list of ports inside the container available locally.
   // This can be used to network with other containers or with the host.
   "forwardPorts": [
     1080, // Mailcatcher
+    3093, // Mock OIDC login server
     5432, // PostgreSQL
     8080, // Events
     8082 // Adminer
   ],
+  // The browser must reach the app and the login server on exactly these ports: the OIDC issuer
+  // (http://localhost:3093) and the redirect back to http://localhost:8080 are fixed URLs.
+  // If a port is already in use on your machine, VS Code reports it instead of silently picking another.
+  "portsAttributes": {
+    "3093": { "label": "Mock OIDC login", "requireLocalPort": true },
+    "8080": { "label": "Events", "requireLocalPort": true }
+  },
   // Use 'postCreateCommand' to run commands after the container is created.
-  // "postCreateCommand": "gradle bootRun",
-  // Configure tool-specific properties.
-  // "customizations": {},
+  // "postCreateCommand": "./gradlew bootRun",
   // Uncomment to connect as root instead. More info: https://aka.ms/dev-containers-non-root.
   "remoteUser": "root",
   "customizations": {
