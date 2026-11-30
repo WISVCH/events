@@ -6,7 +6,10 @@ import ch.wisv.events.core.exception.normal.ProductNotFoundException;
 import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.order.Order;
 import ch.wisv.events.core.model.product.Product;
+import ch.wisv.events.core.model.product.ProductOverviewRow;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 /**
  * ProductService interface.
@@ -19,6 +22,22 @@ public interface ProductService {
      * @return List of Products
      */
     List<Product> getAllProducts();
+
+    /**
+     * One page of product summaries for the admin overview, without loading Product entities.
+     *
+     * @param search   free text, split into words that must all occur in the title (case-insensitive); null/blank = all
+     * @param pageable page and sort (sort on "title" or "cost")
+     * @return page of ProductOverviewRow
+     */
+    Page<ProductOverviewRow> getOverview(String search, Pageable pageable);
+
+    /**
+     * Get the count of all products.
+     *
+     * @return number of products
+     */
+    long count();
 
     /**
      * Get all available products.

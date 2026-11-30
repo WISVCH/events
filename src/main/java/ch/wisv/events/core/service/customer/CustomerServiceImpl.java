@@ -4,13 +4,17 @@ import ch.wisv.events.core.exception.normal.CustomerInvalidException;
 import ch.wisv.events.core.exception.normal.CustomerNotFoundException;
 import ch.wisv.events.core.exception.runtime.CustomerAlreadyPlacedOrdersException;
 import ch.wisv.events.core.model.customer.Customer;
+import ch.wisv.events.core.model.customer.CustomerOverviewRow;
 import ch.wisv.events.core.model.order.Order;
 import ch.wisv.events.core.repository.CustomerRepository;
 import ch.wisv.events.core.repository.OrderRepository;
+import ch.wisv.events.core.repository.OverviewSearch;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.stereotype.Service;
 
@@ -50,6 +54,11 @@ public class CustomerServiceImpl implements CustomerService {
     @Override
     public List<Customer> getAllCustomers() {
         return customerRepository.findAll();
+    }
+
+    @Override
+    public Page<CustomerOverviewRow> getOverview(String search, Pageable pageable) {
+        return customerRepository.findOverview(OverviewSearch.containsPatterns(search), pageable);
     }
 
     /**

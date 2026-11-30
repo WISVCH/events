@@ -1,11 +1,17 @@
 package ch.wisv.events.admin.controller;
 
+import ch.wisv.events.admin.utils.DataTablesPaging;
+import ch.wisv.events.admin.utils.DataTablesResponse;
 import ch.wisv.events.core.exception.normal.CustomerInvalidException;
 import ch.wisv.events.core.exception.normal.CustomerNotFoundException;
 import ch.wisv.events.core.model.customer.Customer;
+import ch.wisv.events.core.model.customer.CustomerOverviewRow;
 import ch.wisv.events.core.service.customer.CustomerService;
 import ch.wisv.events.core.service.ticket.TicketService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -14,6 +20,8 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
@@ -43,17 +51,45 @@ public class DashboardCustomerController extends DashboardController {
     }
 
     /**
-     * Index of customers pages.
-     *
-     * @param model String model
+     * Index of customers pages. The table rows are loaded separately from {@link #data}.
      *
      * @return path to customers index template
      */
     @GetMapping()
-    public String index(Model model) {
-        model.addAttribute(OBJ_CUSTOMERS, customerService.getAllCustomers());
-
+    public String index() {
         return "admin/customers/index";
+    }
+
+    /**
+     * Rows of the customer overview table, one page at a time (DataTables server-side processing protocol).
+     *
+     * @param draw        DataTables draw counter, echoed back
+     * @param start       offset of the first row
+     * @param length      page size, 1..DataTablesPaging.MAX_PAGE_SIZE (anything else is rejected with 400)
+     * @param search      search box value, words that must all occur in the name, e-mail or sub
+     * @param orderColumn index of the column to sort on: 1 = e-mail, anything else = name
+     * @param orderDir    "asc" or "desc"
+     *
+     * @return DataTables response with the requested page
+     */
+    @GetMapping("/data")
+    @ResponseBody
+    public DataTablesResponse<CustomerOverviewRow> data(
+            @RequestParam(defaultValue = "0") int draw,
+            @RequestParam(defaultValue = "0") int start,
+            @RequestParam(defaultValue = "50") int length,
+            @RequestParam(name = "search[value]", required = false) String search,
+            @RequestParam(name = "order[0][column]", defaultValue = "0") int orderColumn,
+            @RequestParam(name = "order[0][dir]", defaultValue = "asc") String orderDir
+    ) {
+        String sortProperty = orderColumn == 1 ? "email" : "name";
+        Sort sort = Sort.by(DataTablesPaging.direction(orderDir), sortProperty).and(Sort.by(Sort.Direction.ASC, "id"));
+        Pageable pageable = DataTablesPaging.pageable(start, length, sort);
+
+        Page<CustomerOverviewRow> page = customerService.getOverview(search, pageable);
+        long total = DataTablesPaging.isSearch(search) ? customerService.count() : page.getTotalElements();
+
+        return new DataTablesResponse<>(draw, total, page.getTotalElements(), page.getContent());
     }
 
     /**

@@ -34,7 +34,6 @@
 <body>
 <nav th:replace="~{fragments/header :: header}"></nav>
 
-<!--/*@thymesVar id="product" type="ch.wisv.events.core.model.product.Product"*/-->
 <div class="container-fluid">
     <div class="row">
         <nav th:replace="~{admin/sidebar :: sidebar}"></nav>
@@ -59,68 +58,81 @@
                         <th>Actions</th>
                     </tr>
                     </thead>
-                    <tbody>
-                    <tr th:each="product : ${products}" th:attr="data-key=${product.getKey()}">
-                        <td th:text="${product.getTitle()}"></td>
-                        <td th:text="'€ ' + ${#numbers.formatDecimal(product.getCost(), 1, 'POINT', 2, 'COMMA')}"></td>
-                        <td>
-                            <span class="badge badge-success" th:text="'Sold: ' + ${product.getTotalSold()}"></span>
-                            <span class="badge badge-warning" th:text="'Reserved: ' + ${product.getReserved()}"></span>
-                            <span class="badge badge-info" th:text="'Available: ' + ${product.getMaxSold()}"></span>
-                        </td>
-                        <td>
-                            <div class="progress">
-                                <div class="progress-bar" role="progressbar" th:aria-valuenow="${product.getTotalSold()}"
-                                     aria-valuemin="0"
-                                     th:aria-valuemax="${product.getMaxSold()}"
-                                     th:style="'width: ' + ${product.calcProgress()} + '%;'"
-                                     th:text="${product.calcProgress()} + '%'">
-                                </div>
-                            </div>
-                        </td>
-                        <td>
-                            <div class="btn-group" role="group" aria-label="...">
-                                <a th:href="@{'/administrator/products/edit/' + ${product.getKey()}}" class="btn btn-sm btn-info">
-                                    <i class="fas fa-fw fa-edit"></i>
-                                </a>
-                                <a th:href="@{'/administrator/products/overview/' + ${product.getKey()}}" class="btn btn-sm btn-success">
-                                    <i class="fas fa-fw fa-ticket-alt"></i>
-                                </a>
-                                <a th:href="@{'/administrator/products/delete/' + ${product.getKey()}}"
-                                   th:data-confirm-delete="|Are you sure you want to delete  ${product.getTitle()} ?|"
-                                   onclick="if (!confirm(this.getAttribute('data-confirm-delete'))) return false"
-                                   class="btn btn-sm btn-danger">
-                                    <i class="far fa-fw fa-trash-alt"></i>
-                                </a>
-                            </div>
-                        </td>
-                    </tr>
-                    </tbody>
+                    <!-- Rows are loaded page by page from /administrator/products/data (DataTables server-side mode). -->
+                    <tbody></tbody>
                 </table>
             </div>
         </main>
     </div>
 </div>
 
-<script th:src="@{/webjars/jquery/dist/jquery.slim.min.js}"></script>
+<!-- Full jQuery (not slim): DataTables needs $.ajax to load rows from the server. -->
+<script th:src="@{/webjars/jquery/dist/jquery.min.js}"></script>
 <script th:src="@{/webjars/popper.js/dist/umd/popper.min.js}"></script>
 <script th:src="@{/webjars/bootstrap/dist/js/bootstrap.min.js}"></script>
 <script th:src="@{/webjars/datatables/js/jquery.dataTables.min.js}"></script>
 <script th:src="@{/webjars/datatables/js/dataTables.bootstrap4.min.js}"></script>
 <script th:inline="javascript">
     $(document).ready(function () {
+        var dataUrl = /*[[@{/administrator/products/data}]]*/ '/administrator/products/data';
+        var productsUrl = /*[[@{/administrator/products/}]]*/ '/administrator/products/';
+
+        function escapeHtml(value) {
+            return $('<div>').text(value == null ? '' : String(value)).html()
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function stockBadges(row) {
+            return '<span class="badge badge-success">' + escapeHtml('Sold: ' + row.totalSold) + '</span>\n' +
+                '<span class="badge badge-warning">' + escapeHtml('Reserved: ' + row.reserved) + '</span>\n' +
+                '<span class="badge badge-info">' + escapeHtml('Available: ' + row.maxSold) + '</span>';
+        }
+
+        function progressBar(row) {
+            return '<div class="progress">' +
+                '<div class="progress-bar" role="progressbar" aria-valuenow="' + escapeHtml(row.totalSold) + '" ' +
+                'aria-valuemin="0" aria-valuemax="' + escapeHtml(row.maxSold) + '" ' +
+                'style="width: ' + escapeHtml(row.progress) + '%;">' + escapeHtml(row.progressLabel) + '</div>' +
+                '</div>';
+        }
+
+        function actionButtons(row) {
+            var key = encodeURIComponent(row.key);
+            return '<div class="btn-group" role="group" aria-label="...">' +
+                '<a href="' + productsUrl + 'edit/' + key + '" class="btn btn-sm btn-info"><i class="fas fa-fw fa-edit"></i></a>' +
+                '<a href="' + productsUrl + 'overview/' + key + '" class="btn btn-sm btn-success"><i class="fas fa-fw fa-ticket-alt"></i></a>' +
+                '<a href="' + productsUrl + 'delete/' + key + '" ' +
+                'data-confirm-delete="' + escapeHtml('Are you sure you want to delete  ' + row.title + ' ?') + '" ' +
+                'onclick="if (!confirm(this.getAttribute(\'data-confirm-delete\'))) return false" ' +
+                'class="btn btn-sm btn-danger"><i class="far fa-fw fa-trash-alt"></i></a>' +
+                '</div>';
+        }
+
         var table = $('#productTable');
-        table.DataTable({
+        var dataTable = table.DataTable({
+            serverSide: true,
+            processing: true,
+            ajax: {url: dataUrl},
             pageLength: 50,
             order: [
                 [0, "asc"]
+            ],
+            columns: [
+                {data: 'title', render: $.fn.dataTable.render.text()},
+                {data: 'cost', render: $.fn.dataTable.render.text()},
+                {data: null, orderable: false, render: function (data, type, row) { return stockBadges(row); }},
+                {data: null, orderable: false, render: function (data, type, row) { return progressBar(row); }},
+                {data: null, orderable: false, render: function (data, type, row) { return actionButtons(row); }}
             ],
             columnDefs: [
                 {width: "60px", targets: 1},
                 {width: "240px", targets: 2},
                 {width: "180px", targets: 3},
                 {width: "120px", targets: 4}
-            ]
+            ],
+            createdRow: function (row, data) {
+                $(row).attr('data-key', data.key);
+            }
         });
 
         var dataTablesFilter = $('.dataTables_filter');
@@ -129,13 +141,23 @@
             '<input type="search" id="dataTableFilter" class="form-control" placeholder="Search..." ' +
             'aria-controls="productTable"></label>');
 
-        $("#dataTableFilter").on('keyup', function () {
-            table.DataTable().search($(this).val()).draw();
+        // Every search is a server request, so wait until the user stops typing.
+        var searchTimeout = null;
+        $("#dataTableFilter").on('input', function () {
+            var value = $(this).val();
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(function () {
+                if (dataTable.search() !== value) {
+                    dataTable.search(value).draw();
+                }
+            }, 300);
         });
 
         table.find('tbody').on('click', 'tr td:not(:last-child)', function () {
-            /*[+ var link = [[@{/administrator/products/view/}]] + $(this).parent().data('key') + "/"; +]*/
-            document.location = link;
+            var key = $(this).parent().attr('data-key');
+            if (key) {
+                document.location = productsUrl + 'view/' + encodeURIComponent(key) + '/';
+            }
         });
     });
 </script>

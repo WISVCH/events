@@ -12,16 +12,14 @@ import ch.wisv.events.core.model.event.EventStatus;
 import ch.wisv.events.core.model.product.Product;
 import ch.wisv.events.core.repository.EventOverviewSearchTerm;
 import ch.wisv.events.core.repository.EventRepository;
+import ch.wisv.events.core.repository.OverviewSearch;
 import ch.wisv.events.core.service.product.ProductService;
 import ch.wisv.events.utils.LdapGroup;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -34,12 +32,6 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class EventServiceImpl implements EventService {
-
-    /** A search word: either a "quoted phrase" (group 1) or a run of non-whitespace (group 2). */
-    private static final Pattern SEARCH_WORD = Pattern.compile("\"([^\"]*)\"|(\\S+)");
-
-    /** Upper bound on search words, to keep the generated query small. */
-    private static final int MAX_SEARCH_TERMS = 8;
 
     /** EventRepository. */
     private final EventRepository eventRepository;
@@ -84,14 +76,9 @@ public class EventServiceImpl implements EventService {
      */
     @Override
     public Page<EventOverviewRow> getOverview(String search, Pageable pageable) {
-        List<EventOverviewSearchTerm> terms = new ArrayList<>();
-        Matcher words = SEARCH_WORD.matcher(search == null ? "" : search.toLowerCase(Locale.ROOT));
-        while (words.find() && terms.size() < MAX_SEARCH_TERMS) {
-            String word = words.group(1) != null ? words.group(1).trim() : words.group(2);
-            if (!word.isEmpty()) {
-                terms.add(toSearchTerm(word));
-            }
-        }
+        List<EventOverviewSearchTerm> terms = OverviewSearch.words(search).stream()
+                .map(EventServiceImpl::toSearchTerm)
+                .toList();
 
         return eventRepository.findOverview(terms, pageable);
     }
@@ -99,7 +86,6 @@ public class EventServiceImpl implements EventService {
     private static EventOverviewSearchTerm toSearchTerm(String word) {
         // The overview prints dates as LocalDateTime#toString ("2024-03-01T19:00"); the database text uses a space.
         String dateNormalized = word.replaceAll("(\\d{4}-\\d{2}-\\d{2})t", "$1 ");
-        String escaped = dateNormalized.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
         List<LdapGroup> groups = Arrays.stream(LdapGroup.values())
                 .filter(group -> group.getName().toLowerCase(Locale.ROOT).contains(word))
                 .toList();
@@ -108,7 +94,7 @@ public class EventServiceImpl implements EventService {
                         || status.getDisplayName().toLowerCase(Locale.ROOT).contains(word))
                 .toList();
 
-        return new EventOverviewSearchTerm("%" + escaped + "%", groups, statuses);
+        return new EventOverviewSearchTerm(OverviewSearch.containsPattern(dateNormalized), groups, statuses);
     }
 
     /**

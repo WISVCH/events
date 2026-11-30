@@ -3,6 +3,9 @@ package ch.wisv.events.core.service.customer;
 import ch.wisv.events.core.exception.normal.CustomerInvalidException;
 import ch.wisv.events.core.exception.normal.CustomerNotFoundException;
 import ch.wisv.events.core.model.customer.Customer;
+import ch.wisv.events.core.model.customer.CustomerOverviewRow;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 
 import java.time.LocalDateTime;
@@ -19,6 +22,16 @@ public interface CustomerService {
      * @return list of all customers
      */
     List<Customer> getAllCustomers();
+
+    /**
+     * One page of customer summaries for the admin overview, without loading Customer entities.
+     *
+     * @param search   free text, split into words that must all occur in the name, e-mail or sub (case-insensitive);
+     *                 null/blank = all
+     * @param pageable page and sort (sort on "name" or "email")
+     * @return page of CustomerOverviewRow
+     */
+    Page<CustomerOverviewRow> getOverview(String search, Pageable pageable);
 
     /**
      * Get count of customers.

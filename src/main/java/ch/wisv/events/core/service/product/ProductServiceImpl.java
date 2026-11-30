@@ -7,11 +7,15 @@ import ch.wisv.events.core.exception.runtime.ProductAlreadyLinkedException;
 import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.order.Order;
 import ch.wisv.events.core.model.product.Product;
+import ch.wisv.events.core.model.product.ProductOverviewRow;
+import ch.wisv.events.core.repository.OverviewSearch;
 import ch.wisv.events.core.repository.ProductRepository;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 /**
@@ -41,6 +45,16 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public List<Product> getAllProducts() {
         return this.productRepository.findAll();
+    }
+
+    @Override
+    public Page<ProductOverviewRow> getOverview(String search, Pageable pageable) {
+        return productRepository.findOverview(OverviewSearch.containsPatterns(search), pageable);
+    }
+
+    @Override
+    public long count() {
+        return productRepository.count();
     }
 
     /**
