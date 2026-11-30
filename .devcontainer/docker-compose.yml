@@ -1,6 +1,7 @@
+version: "3.8"
+
 volumes:
   postgres-data:
-  gradle-cache:
 
 # The app, Mailcatcher and the mock OIDC server all share the network namespace of the postgres
 # container (network_mode: service:postgres). Inside the devcontainer they are therefore all on
@@ -8,18 +9,20 @@ volumes:
 # That way "http://localhost:3093" is the OIDC issuer both for the app and for your browser.
 services:
   app:
+    container_name: javadev
     build:
       context: .
       dockerfile: Dockerfile
     environment:
       SPRING_PROFILES_ACTIVE: devcontainer
+
     volumes:
       - ../..:/workspaces:cached
-      - gradle-cache:/root/.gradle
 
     # Overrides default command so things don't shut down after the process ends.
     command: sleep infinity
 
+    # Runs app on the same network as the database container, allows "forwardPorts" in devcontainer.json function.
     network_mode: service:postgres
 
     depends_on:
@@ -40,10 +43,8 @@ services:
   adminer:
     image: docker.io/library/adminer:latest@sha256:cb8e97bff72b58e911743a0609075446bc0881fb7eca79137d8bc73736840a2b
     restart: always
-    depends_on:
+    depends_on: 
       - postgres
-    environment:
-      ADMINER_DEFAULT_SERVER: postgres
     ports:
       - "8082:8080"
 
