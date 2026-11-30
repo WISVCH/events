@@ -317,5 +317,7 @@
 <script src="https://cdn.jsdelivr.net/npm/devbridge-autocomplete@2.0.4/dist/jquery.autocomplete.min.js" integrity="sha384-uYmw6JhGLos1Jn0g0mdLGO7Z8VA1ILhRMtLEh0pHOFvwISqTG5myjCGqH+NwQZMx" crossorigin="anonymous"></script>
 <script th:src="@{/webjars/bootstrap/dist/js/bootstrap.min.js}"></script>
 <script th:src="@{/webjars/flatpickr/dist/flatpickr.min.js}"></script>
+<!-- The application's context path (e.g. "/events/"), used by the script below to build API URLs. -->
+<script th:inline="javascript">var contextPath = /*[[@{/}]]*/ '/';</script>
 <script th:src="@{/js/products/script.min.js}"></script>
 </body>
