@@ -81,7 +81,7 @@ logging.level.web: DEBUG
 # Serve connect
 server:
   port: 8080
-  # Same context path as production: some static JavaScript has "/events" hard-coded.
+  # Same context path as production, so development behaves the same.
   servlet.context-path: /events
 
 # CH Connect Configuration
