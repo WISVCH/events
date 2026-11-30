@@ -31,10 +31,12 @@
   "remoteUser": "root",
   "customizations": {
     "vscode": {
-      // Overrides a java.jdt.ls.java.home user setting that points to a JDK on the host machine,
-      // which does not exist inside the container.
+      // Point the Java and Gradle extensions at the container's JDK. This overrides a host JDK path in
+      // the user's own settings, and the base image's java.import.gradle.java.home, which points to an
+      // SDKMAN folder that no longer exists in the image.
       "settings": {
-        "java.jdt.ls.java.home": "/usr/lib/jvm/msopenjdk-current"
+        "java.jdt.ls.java.home": "/usr/lib/jvm/msopenjdk-current",
+        "java.import.gradle.java.home": "/usr/lib/jvm/msopenjdk-current"
       },
       "extensions": [
         "vmware.vscode-boot-dev-pack",
