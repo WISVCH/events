@@ -27,6 +27,12 @@ import org.springframework.stereotype.Service;
 @Service
 public class OrderValidationServiceImpl implements OrderValidationService {
 
+    /**
+     * Highest quantity of one product in an order. Far above what is ever ordered, and low enough that the limit
+     * calculations below cannot overflow.
+     */
+    static final long MAX_AMOUNT_PER_PRODUCT = 1000;
+
     /** OrderService. */
     private final OrderRepository orderRepository;
 
@@ -136,6 +142,13 @@ public class OrderValidationServiceImpl implements OrderValidationService {
      * @throws OrderInvalidException when Order is invalid.
      */
     private void assertDefaultOrderChecks(Order order) throws OrderInvalidException {
+        for (OrderProduct orderProduct : order.getOrderProducts()) {
+            Long amount = orderProduct.getAmount();
+            if (amount == null || amount < 1 || amount > MAX_AMOUNT_PER_PRODUCT) {
+                throw new OrderInvalidException("Order quantity must be between 1 and " + MAX_AMOUNT_PER_PRODUCT);
+            }
+        }
+
         if (order.getAmount() == null) {
             throw new OrderInvalidException("Order amount can not be null");
         }
