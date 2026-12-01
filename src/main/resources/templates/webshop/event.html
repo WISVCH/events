@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -84,12 +84,12 @@
             <div class="card-deck" th:if="${!event.hasExternalProductUrl()}">
                 <div class="card mb-3" th:each="product : ${event.getProducts()}">
                     <div class="card-header bg-light text-center">
-                        <h4 class="card-title my-1" th:text="${product.getTitle()}"></h4>
+                        <h2 class="card-title my-1 h4" th:text="${product.getTitle()}"></h2>
                     </div>
                     <div class="card-body bg-transparent text-center my-4" style="background-color: #f1f3f7;">
-                        <h1 th:text="'€' + ${#numbers.formatDecimal(product.getCost(), 1, 'POINT', 2, 'COMMA')}"
-                            th:if="${product.getCost() > 0}"></h1>
-                        <h1 th:if="${product.getCost() == 0}">FREE</h1>
+                        <p class="h1" th:text="'€' + ${#numbers.formatDecimal(product.getCost(), 1, 'POINT', 2, 'COMMA')}"
+                           th:if="${product.getCost() > 0}"></p>
+                        <p class="h1" th:if="${product.getCost() == 0}">FREE</p>
                         <small>
                             Max [[${product.getMaxSoldPerCustomer()}]] ticket(s) per person.
                         </small>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -59,9 +59,9 @@
                                 <div class="row h-100">
                                     <div class="col-12 align-self-start mb-3">
                                         <div class="row">
-                                            <h5 class="col-12 card-title mb-1">
+                                            <h2 class="col-12 card-title mb-1 h5">
                                                 <a class="text-reset" th:href="@{/{key}(key=${event.getKey()})}" th:text="${event.getTitle()}"></a>
-                                            </h5>
+                                            </h2>
 
                                             <div class="col-12 mb-4">
                                                 <!--/*@thymesVar id="cat" type="ch.wisv.events.core.model.event.EventCategory"*/-->
