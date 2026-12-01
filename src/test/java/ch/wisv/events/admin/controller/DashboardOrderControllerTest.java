@@ -7,10 +7,13 @@ import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.order.Order;
 import ch.wisv.events.core.model.order.OrderStatus;
 import ch.wisv.events.core.model.product.Product;
+import ch.wisv.events.core.model.ticket.Ticket;
+import ch.wisv.events.core.repository.TicketRepository;
 import com.google.common.collect.ImmutableList;
 import java.time.LocalDateTime;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
@@ -28,6 +31,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(classes = EventsApplicationTest.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 public class DashboardOrderControllerTest extends ControllerTest {
+
+    @Autowired
+    private TicketRepository ticketRepository;
 
     @Test
     public void testIndex() throws Exception {
@@ -138,6 +144,25 @@ public class DashboardOrderControllerTest extends ControllerTest {
                 .andExpect(redirectedUrl("/administrator/orders/view/" + order.getPublicReference()))
                 .andExpect(flash().attributeExists("success"));
         assertEquals(OrderStatus.REJECTED, orderRepository.findById(order.getId()).orElseThrow().getStatus());
+    }
+
+    @Test
+    public void testRejectPaidOrderWithTicketsKeepsTheOrder() throws Exception {
+        Customer customer = this.createCustomer();
+        Order order = this.createOrder(customer, ImmutableList.of(this.createProduct()), OrderStatus.PAID, "tests");
+        Product product = order.getOrderProducts().get(0).getProduct();
+        product.setSold(1);
+        productRepository.saveAndFlush(product);
+        ticketRepository.saveAndFlush(new Ticket(order, customer, product, "123456"));
+
+        mockMvc.perform(post("/administrator/orders/reject/" + order.getPublicReference()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attributeExists("success"));
+
+        // The tickets go, the order stays (rejected) and the stock is released.
+        assertEquals(OrderStatus.REJECTED, orderRepository.findById(order.getId()).orElseThrow().getStatus());
+        assertEquals(0, ticketRepository.findAllByOrder(order).size());
+        assertEquals(0, productRepository.findById(product.getId()).orElseThrow().getSold());
     }
 
     @Test
