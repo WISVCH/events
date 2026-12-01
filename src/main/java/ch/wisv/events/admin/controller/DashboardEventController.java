@@ -152,6 +152,9 @@ public class DashboardEventController extends DashboardController {
             Event event = eventService.getByKey(key);
             model.addAttribute(OBJ_EVENT, event);
             model.addAttribute("eventDescription", htmlSanitizer.safe(event.getDescription()));
+            model.addAttribute("attendance", eventService.getAttendance(event));
+            model.addAttribute("revenue", event.getProducts().stream()
+                    .mapToDouble(product -> product.getCost() * product.getSold()).sum());
 
             return "admin/events/view";
         } catch (EventNotFoundException e) {

@@ -43,7 +43,11 @@
         <nav th:replace="~{admin/sidebar :: sidebar}"></nav>
 
         <main class="col-sm-9 ml-sm-auto col-md-10 p-5" role="main">
-            <h1><span th:text="${event.getId() == null} ? 'New event' : 'Edit ' + ${event.getTitle()}">New event</span>
+            <!-- th:replace runs before th:if, so the condition sits on a wrapper. -->
+            <th:block th:if="${event.getId() != null}">
+                <div th:replace="~{admin/events/hub :: nav(${event}, 'edit')}"></div>
+            </th:block>
+            <h1><span th:text="${event.getId() == null} ? 'New event' : 'Edit details'">New event</span>
                 <div class="dropdown float-right">
                     <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton"
                             data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">

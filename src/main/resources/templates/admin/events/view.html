@@ -39,13 +39,40 @@
         <nav th:replace="~{admin/sidebar :: sidebar}"></nav>
 
         <main class="col-sm-9 ml-sm-auto col-md-10 p-5" role="main">
-            <h1>[[${event.getTitle()}]]
-                <a class="badge badge-info" th:href="@{'/administrator/events/edit/' + ${event.getKey()} + '/'}">
-                    <i class="fa fa-edit" aria-hidden="true"></i> Edit
-                </a>
-            </h1>
+            <div th:replace="~{admin/events/hub :: nav(${event}, 'details')}"></div>
 
             <div th:replace="~{fragments/messages :: messages}"></div>
+
+            <!-- At a glance: the numbers people look up most. -->
+            <div class="row mb-4">
+                <div class="col-sm-6 col-lg-3 mb-3">
+                    <div class="card h-100"><div class="card-body">
+                        <small class="text-muted d-block">Tickets sold</small>
+                        <span class="h3" th:text="${event.getSold()}"></span>
+                        <small class="text-muted" th:if="${event.getMaxSold() != null}" th:text="'of ' + ${event.getMaxSold()}"></small>
+                        <small class="text-muted d-block" th:text="'Expected attendance: ' + ${event.getTarget()}"></small>
+                    </div></div>
+                </div>
+                <div class="col-sm-6 col-lg-3 mb-3">
+                    <div class="card h-100"><div class="card-body">
+                        <small class="text-muted d-block">Reserved, not yet paid</small>
+                        <span class="h3" th:text="${event.getReserved()}"></span>
+                    </div></div>
+                </div>
+                <div class="col-sm-6 col-lg-3 mb-3">
+                    <div class="card h-100"><div class="card-body">
+                        <small class="text-muted d-block">Checked in</small>
+                        <span class="h3" th:text="${attendance != null} ? ${attendance.getScannedCount()} : 0"></span>
+                        <small class="text-muted" th:if="${attendance != null}" th:text="'of ' + ${attendance.getTicketsCount()}"></small>
+                    </div></div>
+                </div>
+                <div class="col-sm-6 col-lg-3 mb-3">
+                    <div class="card h-100"><div class="card-body">
+                        <small class="text-muted d-block">Revenue</small>
+                        <span class="h3" th:text="${#fmt.money(revenue)}"></span>
+                    </div></div>
+                </div>
+            </div>
 
             <div class="row">
                 <div class="col">

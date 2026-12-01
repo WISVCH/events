@@ -23,6 +23,9 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
@@ -222,7 +225,17 @@ public class DashboardEventControllerTest extends ControllerTest {
         mockMvc.perform(get("/administrator/events/view/" + event.getKey()))
                 .andExpect(status().is2xxSuccessful())
                 .andExpect(view().name("admin/events/view"))
-                .andExpect(model().attribute("event", event));
+                .andExpect(model().attribute("event", event))
+                .andExpect(model().attributeExists("attendance", "revenue"))
+                .andExpect(content().string(containsString("nav-tabs")));
+    }
+
+    @Test
+    public void testCreateGetHasNoEventTabs() throws Exception {
+        // A new event has no pages to link to yet.
+        mockMvc.perform(get("/administrator/events/create/"))
+                .andExpect(status().is2xxSuccessful())
+                .andExpect(content().string(not(containsString("nav-tabs"))));
     }
 
     @Test
