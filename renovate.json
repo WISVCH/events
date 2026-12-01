@@ -17,5 +17,14 @@
       "datasourceTemplate": "maven",
       "versioningTemplate": "maven"
     }
+  ],
+  "packageRules": [
+    {
+      "description": "Keep PostgreSQL (CI and devcontainer) on the major version production runs on Cloud SQL. Update it by hand when production is upgraded.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres", "docker.io/library/postgres"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    }
   ]
 }
