@@ -71,6 +71,9 @@
                     <div class="card">
                         <h6 class="card-header">Orders</h6>
                         <div class="card-body">
+                            <p class="text-muted mb-0" th:if="${orders.isEmpty()}">
+                                You have no orders yet. <a th:href="@{/}">Browse the events in the webshop</a>.
+                            </p>
                             <div class="list-group mb-4" th:each="order : ${orders}">
                                 <h4>
                                     Order # [[${order.getPublicReference().split('-')[0]}]]
@@ -163,6 +166,9 @@
                     <div class="card">
                         <h6 class="card-header">Reservations</h6>
                         <div class="card-body">
+                            <p class="text-muted mb-0" th:if="${reservations.isEmpty()}">
+                                You have no reservations. Reserved tickets are paid later at the board.
+                            </p>
                             <div class="list-group mb-4" th:each="reservation : ${reservations}">
                                 <h4>
                                     Order #[[${reservation.getPublicReference().split('-')[0]}]]
@@ -189,6 +195,9 @@
                     <div class="card mb-4">
                         <h6 class="card-header">Open tickets</h6>
                         <div class="card-body">
+                            <p class="text-muted mb-0" th:if="${tickets.?[status.name() == 'OPEN'].isEmpty()}">
+                                You have no tickets for upcoming events. Tickets you buy show up here, ready to scan at the door.
+                            </p>
                             <div class="row">
                                 <div class="col-12 col-lg-4" th:each="ticket : ${tickets}"
                                      th:if="${ticket.getStatus() == T(ch.wisv.events.core.model.ticket.TicketStatus).OPEN}"
@@ -257,6 +266,9 @@
                     <div class="card">
                         <h6 class="card-header">Other tickets</h6>
                         <div class="card-body">
+                            <p class="text-muted mb-0" th:if="${tickets.?[status.name() != 'OPEN'].isEmpty()}">
+                                Scanned and transferred tickets show up here.
+                            </p>
                             <div class="row">
                                 <div class="col-12 col-lg-4" th:each="ticket : ${tickets}"
                                      th:if="${ticket.getStatus() != T(ch.wisv.events.core.model.ticket.TicketStatus).OPEN}">
