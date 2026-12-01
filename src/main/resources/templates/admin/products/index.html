@@ -53,7 +53,7 @@
                     <tr>
                         <th>Title</th>
                         <th>Cost</th>
-                        <th>Sold/Available</th>
+                        <th>Sold / maximum</th>
                         <th>Progress max sold</th>
                         <th>Actions</th>
                     </tr>
@@ -85,7 +85,7 @@
         function stockBadges(row) {
             return '<span class="badge badge-success">' + escapeHtml('Sold: ' + row.totalSold) + '</span>\n' +
                 '<span class="badge badge-warning">' + escapeHtml('Reserved: ' + row.reserved) + '</span>\n' +
-                '<span class="badge badge-info">' + escapeHtml('Available: ' + row.maxSold) + '</span>';
+                '<span class="badge badge-info">' + escapeHtml('Maximum: ' + row.maxSold) + '</span>';
         }
 
         function progressBar(row) {
