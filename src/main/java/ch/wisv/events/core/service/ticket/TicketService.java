@@ -7,6 +7,7 @@ import ch.wisv.events.core.model.customer.Customer;
 import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.order.Order;
 import ch.wisv.events.core.model.product.Product;
+import ch.wisv.events.core.model.ticket.CheckInCount;
 import ch.wisv.events.core.model.ticket.Ticket;
 import ch.wisv.events.core.model.ticket.TicketStatus;
 import com.google.zxing.WriterException;
@@ -161,4 +162,13 @@ public interface TicketService {
      * @return List of Ticket, by holder name; empty for a blank name
      */
     List<Ticket> searchByEventAndOwnerName(Event event, String name);
+
+    /**
+     * How many tickets of an event are checked in.
+     *
+     * @param event of type Event
+     *
+     * @return CheckInCount
+     */
+    CheckInCount getCheckInCount(Event event);
 }

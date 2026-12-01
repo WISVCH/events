@@ -54,8 +54,8 @@
 
             <div class="row text-center">
                 <h3 class="w-100 mb-5" th:text="${event.getTitle()}"></h3>
-                <p id="checkInCount" class="lead text-center w-100 mb-3" th:if="${attendance != null}"
-               th:text="${attendance.getScannedCount()} + ' of ' + ${attendance.getTicketsCount()} + ' checked in'"></p>
+                <p id="checkInCount" class="lead text-center w-100 mb-3" th:if="${checkInCount != null}"
+               th:text="${checkInCount.checkedIn()} + ' of ' + ${checkInCount.total()} + ' checked in'"></p>
 
                 <div class="col-12">
                     <div class="form-group">

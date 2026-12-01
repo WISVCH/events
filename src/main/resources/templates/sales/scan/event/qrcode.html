@@ -75,8 +75,8 @@
     <div class="row">
         <div class="col-md-12">
             <h3>Scan QR code for event: <span th:text="${event.getTitle()}"></span></h3>
-            <p id="checkInCount" class="lead text-center w-100 mb-3" th:if="${attendance != null}"
-               th:text="${attendance.getScannedCount()} + ' of ' + ${attendance.getTicketsCount()} + ' checked in'"></p>
+            <p id="checkInCount" class="lead text-center w-100 mb-3" th:if="${checkInCount != null}"
+               th:text="${checkInCount.checkedIn()} + ' of ' + ${checkInCount.total()} + ' checked in'"></p>
         </div>
     </div>
 </div>

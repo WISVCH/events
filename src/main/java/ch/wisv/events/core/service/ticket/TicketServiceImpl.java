@@ -9,6 +9,7 @@ import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.order.Order;
 import ch.wisv.events.core.model.order.OrderProduct;
 import ch.wisv.events.core.model.product.Product;
+import ch.wisv.events.core.model.ticket.CheckInCount;
 import ch.wisv.events.core.model.ticket.Ticket;
 import ch.wisv.events.core.model.ticket.TicketStatus;
 import ch.wisv.events.core.repository.OverviewSearch;
@@ -324,5 +325,13 @@ public class TicketServiceImpl implements TicketService {
         }
         String pattern = OverviewSearch.containsPattern(name.trim().toLowerCase(Locale.ROOT));
         return ticketRepository.findByProductInAndOwnerNameLike(event.getProducts(), pattern, PageRequest.of(0, 20));
+    }
+
+    @Override
+    public CheckInCount getCheckInCount(Event event) {
+        if (event.getProducts().isEmpty()) {
+            return new CheckInCount(0, 0);
+        }
+        return ticketRepository.countCheckIns(event.getProducts());
     }
 }

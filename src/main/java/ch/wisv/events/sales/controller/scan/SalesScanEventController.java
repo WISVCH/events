@@ -5,6 +5,7 @@ import ch.wisv.events.core.model.customer.Customer;
 import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.service.auth.AuthenticationService;
 import ch.wisv.events.core.service.event.EventService;
+import ch.wisv.events.core.service.ticket.TicketService;
 import ch.wisv.events.sales.service.SalesService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -43,21 +44,27 @@ public class SalesScanEventController {
     /** SalesService. */
     private final SalesService salesService;
 
+    /** TicketService. */
+    private final TicketService ticketService;
+
     /**
      * SalesScanEventController.
      *
      * @param eventService          of type EventService
      * @param authenticationService of type AuthenticationService
      * @param salesService          of type SalesService
+     * @param ticketService         of type TicketService
      */
     public SalesScanEventController(
             EventService eventService,
             AuthenticationService authenticationService,
-            SalesService salesService
+            SalesService salesService,
+            TicketService ticketService
     ) {
         this.eventService = eventService;
         this.authenticationService = authenticationService;
         this.salesService = salesService;
+        this.ticketService = ticketService;
     }
 
     /**
@@ -86,7 +93,7 @@ public class SalesScanEventController {
                 return ERROR_REDIRECT;
             }
             model.addAttribute(ATTR_EVENT, event);
-            model.addAttribute("attendance", eventService.getAttendance(event));
+            model.addAttribute("checkInCount", ticketService.getCheckInCount(event));
 
             return "sales/scan/event/" + method;
         } catch (EventNotFoundException e) {

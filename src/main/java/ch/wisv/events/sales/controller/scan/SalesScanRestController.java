@@ -1,10 +1,10 @@
 package ch.wisv.events.sales.controller.scan;
 
-import ch.wisv.events.core.admin.Attendance;
 import ch.wisv.events.core.exception.normal.EventsException;
 import ch.wisv.events.core.exception.normal.TicketNotFoundException;
 import ch.wisv.events.core.model.customer.Customer;
 import ch.wisv.events.core.model.event.Event;
+import ch.wisv.events.core.model.ticket.CheckInCount;
 import ch.wisv.events.core.model.ticket.Ticket;
 import ch.wisv.events.core.model.ticket.TicketStatus;
 import ch.wisv.events.core.service.auth.AuthenticationService;
@@ -190,9 +190,9 @@ public class SalesScanRestController {
                 ticketService.updateStatus(ticket, TicketStatus.SCANNED);
             }
             // Running count for the door staff: "312 of 1540 checked in".
-            Attendance attendance = eventService.getAttendance(event);
-            json.put("checkedIn", attendance.getScannedCount());
-            json.put("total", attendance.getTicketsCount());
+            CheckInCount count = ticketService.getCheckInCount(event);
+            json.put("checkedIn", count.checkedIn());
+            json.put("total", count.total());
 
             return firstScan
                     ? createResponseEntity(HttpStatus.OK, "Ticket scan successful", json)

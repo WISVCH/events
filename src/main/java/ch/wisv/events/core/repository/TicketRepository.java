@@ -3,6 +3,7 @@ package ch.wisv.events.core.repository;
 import ch.wisv.events.core.model.customer.Customer;
 import ch.wisv.events.core.model.order.Order;
 import ch.wisv.events.core.model.product.Product;
+import ch.wisv.events.core.model.ticket.CheckInCount;
 import ch.wisv.events.core.model.ticket.Ticket;
 import java.util.List;
 import java.util.Optional;
@@ -105,4 +106,16 @@ public interface TicketRepository extends JpaRepository<Ticket, Integer> {
      * @return Optional
      */
     Optional<Ticket> findByKey(String key);
+
+    /**
+     * Count the tickets of the given products and how many of them are scanned, in a single pass over the tickets.
+     *
+     * @param products products of an event, not empty
+     *
+     * @return CheckInCount
+     */
+    @Query("select new ch.wisv.events.core.model.ticket.CheckInCount("
+            + "coalesce(sum(case when t.status = ch.wisv.events.core.model.ticket.TicketStatus.SCANNED then 1 else 0 end), 0), "
+            + "count(t)) from Ticket t where t.product in :products")
+    CheckInCount countCheckIns(@Param("products") List<Product> products);
 }

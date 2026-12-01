@@ -107,8 +107,8 @@
         <div class="col-12 text-center text-light">
             <p>Scan barcode for event</p>
             <h3 th:text="${event.getTitle()}"></h3>
-            <p id="checkInCount" class="lead text-center w-100 mb-3" th:if="${attendance != null}"
-               th:text="${attendance.getScannedCount()} + ' of ' + ${attendance.getTicketsCount()} + ' checked in'"></p>
+            <p id="checkInCount" class="lead text-center w-100 mb-3" th:if="${checkInCount != null}"
+               th:text="${checkInCount.checkedIn()} + ' of ' + ${checkInCount.total()} + ' checked in'"></p>
         </div>
     </div>
 </div>
