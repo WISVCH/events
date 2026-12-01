@@ -18,7 +18,7 @@ import org.springframework.data.repository.query.Param;
 /**
  * EventRepository interface.
  */
-public interface EventRepository extends JpaRepository<Event, Integer> {
+public interface EventRepository extends JpaRepository<Event, Integer>, EventRepositoryCustom {
 
     /**
      * Find Events that ending after a certain dateTime, so all upcoming events.

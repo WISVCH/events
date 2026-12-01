@@ -65,20 +65,6 @@ public class EventServiceImplTest extends MockitoTest {
     }
 
     @Test
-    public void testGetAllEvents() {
-        when(repository.findAll()).thenReturn(Collections.singletonList(this.event));
-
-        assertEquals(ImmutableList.of(this.event), service.getAll());
-    }
-
-    @Test
-    public void testGetAllEventsEmpty() {
-        when(repository.findAll()).thenReturn(ImmutableList.of());
-
-        assertEquals(ImmutableList.of(), service.getAll());
-    }
-
-    @Test
     public void testGetAllBetween() {
         when(repository.findAllByStartIsAfterAndStartIsBefore(
                 any(LocalDateTime.class),

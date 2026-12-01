@@ -17,9 +17,6 @@ abstract class DashboardController {
     /** Object key customer. */
     static final String OBJ_CUSTOMER = "customer";
 
-    /** Object key events. */
-    static final String OBJ_EVENTS = "events";
-
     /** Object key event. */
     static final String OBJ_EVENT = "event";
 

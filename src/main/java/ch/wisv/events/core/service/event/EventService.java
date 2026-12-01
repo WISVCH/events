@@ -5,9 +5,12 @@ import ch.wisv.events.core.exception.normal.EventInvalidException;
 import ch.wisv.events.core.exception.normal.EventNotFoundException;
 import ch.wisv.events.core.model.document.Document;
 import ch.wisv.events.core.model.event.Event;
+import ch.wisv.events.core.model.event.EventOverviewRow;
 import ch.wisv.events.core.model.product.Product;
 import java.time.LocalDateTime;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 /**
  * EventService.
@@ -15,11 +18,14 @@ import java.util.List;
 public interface EventService {
 
     /**
-     * Get all Events.
+     * One page of event summaries for the admin overview, without loading Event entities or their products.
      *
-     * @return Collection of Events
+     * @param search   free text, split into words that must all match the title, start date-time, organizer name
+     *                 or status (case-insensitive); null/blank = all
+     * @param pageable page and sort (sort on Event fields such as "start" or "title")
+     * @return page of EventOverviewRow
      */
-    List<Event> getAll();
+    Page<EventOverviewRow> getOverview(String search, Pageable pageable);
 
     /**
      * Get the count of all events.
