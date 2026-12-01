@@ -118,10 +118,6 @@
                 </div>
             </div>
             <div class="card mb-3" th:if="${event.hasExternalProductUrl()}">
-                    <div class="card-body bg-transparent my-4" style="background-color: #f1f3f7;">
-                        <span th:text="${event.getDescription()}"
-                              th:data-markdown="enable"></span>
-                    </div>
                     <div class="card-footer">
                         <a th:href="${event.getExternalProductUrl()}"
                            target="_blank"
@@ -130,6 +126,11 @@
                         </a>
                     </div>
                 </div>
+
+            <div class="card mb-3" th:if="${!#strings.isEmpty(eventDescription)}">
+                <!-- Cleaned by HtmlSanitizer in the controller: formatting and links only. -->
+                <div class="card-body event-description" th:utext="${eventDescription}"></div>
+            </div>
         </main>
     </div>
 </div>
