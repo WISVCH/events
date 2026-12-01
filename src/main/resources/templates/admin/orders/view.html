@@ -73,47 +73,47 @@
                             <div class="row form">
                                 <div class="form-group col-sm-12">
                                     <label>Public reference
-                                        <input type="text" class="form-control"
+                                        <input type="text" class="form-control-plaintext"
                                                th:value="${order.getPublicReference()}"
                                                readonly>
                                     </label>
                                 </div>
                                 <div class="form-group col-sm-12">
                                     <label>CH Payments reference
-                                        <input type="text" class="form-control"
+                                        <input type="text" class="form-control-plaintext"
                                                th:value="${order.getChPaymentsReference()}"
                                                readonly>
                                     </label>
                                 </div>
                                 <div class="form-group col-sm-6">
                                     <label>Status
-                                        <input type="text" class="form-control"
+                                        <input type="text" class="form-control-plaintext"
                                                th:value="${order.getStatus()}"
                                                readonly>
                                     </label>
                                 </div>
                                 <div class="form-group col-sm-6">
                                     <label>Payment method
-                                        <input type="text" class="form-control"
+                                        <input type="text" class="form-control-plaintext"
                                                th:value="${order.getPaymentMethod()}"
                                                readonly>
                                     </label>
                                 </div>
                                 <div class="form-group col-sm-12">
                                     <label>Created at
-                                        <input type="text" class="form-control" th:value="${#fmt.timestamp(order.getCreatedAt())}"
+                                        <input type="text" class="form-control-plaintext" th:value="${#fmt.timestamp(order.getCreatedAt())}"
                                                readonly>
                                     </label>
                                 </div>
                                 <div class="form-group col-sm-12">
                                     <label>Paid at
-                                        <input type="text" class="form-control" th:value="${#fmt.timestamp(order.getPaidAt())}"
+                                        <input type="text" class="form-control-plaintext" th:value="${#fmt.timestamp(order.getPaidAt())}"
                                                readonly>
                                     </label>
                                 </div>
                                 <div class="form-group col-sm-12">
                                     <label>Created by
-                                        <input type="text" class="form-control" th:value="${order.getCreatedBy()}"
+                                        <input type="text" class="form-control-plaintext" th:value="${order.getCreatedBy()}"
                                                readonly>
                                     </label>
                                 </div>
@@ -128,14 +128,14 @@
                             <div class="row form mb-4">
                                 <div class="form-group col-sm-12">
                                     <label>Name
-                                        <input type="text" class="form-control"
+                                        <input type="text" class="form-control-plaintext"
                                                th:value="${order.getOwner().getName()}"
                                                readonly>
                                     </label>
                                 </div>
                                 <div class="form-group col-sm-12">
                                     <label>Email
-                                        <input type="text" class="form-control"
+                                        <input type="text" class="form-control-plaintext"
                                                th:value="${order.getOwner().getEmail()}"
                                                readonly>
                                     </label>

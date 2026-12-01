@@ -197,6 +197,14 @@ select.form-control {
     position: relative;
 }
 
+/* Read-only values on detail pages: plain text, not an input box. */
+.form-control-plaintext, .form-control-plaintext[readonly] {
+    border: none;
+    padding-left: 0;
+    background-color: transparent;
+    cursor: text;
+}
+
 select:focus, select.form-control:focus {
     outline: none;
     border: none;

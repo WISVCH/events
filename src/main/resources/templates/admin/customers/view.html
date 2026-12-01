@@ -57,25 +57,25 @@
                             <div class="row form">
                                 <div class="form-group col-sm-12">
                                     <label>Email
-                                        <input type="text" class="form-control" th:value="${customer.getEmail()}"
+                                        <input type="text" class="form-control-plaintext" th:value="${customer.getEmail()}"
                                                readonly>
                                     </label>
                                 </div>
                                 <div class="form-group col-sm-12">
                                     <label>WISVCH Sub
-                                        <input type="text" class="form-control" th:value="${customer.getSub()}"
+                                        <input type="text" class="form-control-plaintext" th:value="${customer.getSub()}"
                                                readonly>
                                     </label>
                                 </div>
                                 <div class="form-group col-sm-12">
                                     <label>RFID token
-                                        <input type="text" class="form-control" th:value="${customer.getRfidToken()}"
+                                        <input type="text" class="form-control-plaintext" th:value="${customer.getRfidToken()}"
                                                readonly>
                                     </label>
                                 </div>
                                 <div class="form-group col-sm-12">
                                     <label>Created at
-                                        <input type="text" class="form-control"
+                                        <input type="text" class="form-control-plaintext"
                                                th:value="${#fmt.timestamp(customer.getCreatedAt())}"
                                                readonly>
                                     </label>
@@ -143,7 +143,7 @@
         var dataTablesFilter = $('.dataTables_filter');
         dataTablesFilter.empty(); // clears the content generated
         dataTablesFilter.append('<label>' +
-            '<input type="search" id="dataTableFilter" class="form-control" placeholder="Search..." ' +
+            '<input type="search" id="dataTableFilter" class="form-control-plaintext" placeholder="Search..." ' +
             'aria-controls="customerTable"></label>');
 
         $("#dataTableFilter").on('keyup', function () {

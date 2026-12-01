@@ -5,6 +5,7 @@ import ch.wisv.events.core.exception.normal.EventNotFoundException;
 import ch.wisv.events.admin.utils.DataTablesPaging;
 import ch.wisv.events.admin.utils.DataTablesResponse;
 import ch.wisv.events.admin.utils.EventTableRow;
+import ch.wisv.events.utils.HtmlSanitizer;
 import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.event.EventOverviewRow;
 import ch.wisv.events.core.model.event.EventStatus;
@@ -53,6 +54,9 @@ public class DashboardEventController extends DashboardController {
     /** EventService. */
     private final EventService eventService;
 
+    /** Cleans the event description HTML for display. */
+    private final HtmlSanitizer htmlSanitizer;
+
     /** TicketService. */
     private final TicketService ticketService;
 
@@ -69,17 +73,20 @@ public class DashboardEventController extends DashboardController {
      * @param ticketService    of type TicketService
      * @param webhookPublisher of type WebhookPublisher
      * @param documentService  of type DocumentService
+     * @param htmlSanitizer    of type HtmlSanitizer
      */
     public DashboardEventController(
             EventService eventService,
             TicketService ticketService,
             WebhookPublisher webhookPublisher,
-            DocumentService documentService
+            DocumentService documentService,
+            HtmlSanitizer htmlSanitizer
     ) {
         this.eventService = eventService;
         this.ticketService = ticketService;
         this.webhookPublisher = webhookPublisher;
         this.documentService = documentService;
+        this.htmlSanitizer = htmlSanitizer;
     }
 
     /**
@@ -142,7 +149,9 @@ public class DashboardEventController extends DashboardController {
     @GetMapping("/view/{key}")
     public String view(Model model, RedirectAttributes redirect, @PathVariable String key) {
         try {
-            model.addAttribute(OBJ_EVENT, eventService.getByKey(key));
+            Event event = eventService.getByKey(key);
+            model.addAttribute(OBJ_EVENT, event);
+            model.addAttribute("eventDescription", htmlSanitizer.safe(event.getDescription()));
 
             return "admin/events/view";
         } catch (EventNotFoundException e) {
