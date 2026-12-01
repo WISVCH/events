@@ -56,7 +56,7 @@ services:
   # Mock OIDC provider replacing CH Connect (login.ch.tudelft.nl), which does not accept this client.
   # Accounts: constantijn / pwd (groups sjaarcie, beheer -> admin), christiaan / pwd (group sjaarcie).
   oidc:
-    image: docker.io/xdevsoftware/oidc-server-mock:1.2@sha256:c58bcfac6ab8ceb363e590f87c7a17f4d7f8e50c880383d36fdddf51280b0cb4
+    image: docker.io/xdevsoftware/oidc-server-mock:1.3@sha256:7b0cee06c2f63838401667c33dda628de9a394170374ac9e5d8b505daf172633
     restart: unless-stopped
     network_mode: service:postgres
     environment:
