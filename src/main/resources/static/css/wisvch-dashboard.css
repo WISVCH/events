@@ -402,3 +402,9 @@ h1 .badge-info {
 .dropdown-menu .dropdown-item:active {
     background-color: #ffffff;
 }
+
+/* Server-side DataTables: fade the rows while the next page is loading. */
+.table-loading tbody {
+    opacity: 0.4;
+    transition: opacity 0.15s ease-in-out;
+}
