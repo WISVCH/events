@@ -7,6 +7,7 @@ import ch.wisv.events.core.model.order.OrderStatus;
 import java.util.List;
 import java.util.Optional;
 import java.util.Collection;
+import java.time.LocalDateTime;
 
 import ch.wisv.events.core.admin.TreasurerData;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -64,6 +65,16 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
      * @return List of Orders.
      */
     List<Order> findAllByStatus(OrderStatus status);
+
+    /**
+     * Find all Orders with one of the given statuses that were created before a moment.
+     *
+     * @param statuses  of type Collection
+     * @param createdAt of type LocalDateTime
+     *
+     * @return List of Orders.
+     */
+    List<Order> findAllByStatusInAndCreatedAtBefore(Collection<OrderStatus> statuses, LocalDateTime createdAt);
 
     /**
      * Find one by CH Payments Reference.

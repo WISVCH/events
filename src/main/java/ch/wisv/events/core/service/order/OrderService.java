@@ -10,6 +10,7 @@ import ch.wisv.events.core.model.order.OrderProductDto;
 import ch.wisv.events.core.model.order.OrderStatus;
 import ch.wisv.events.core.model.product.Product;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -78,11 +79,13 @@ public interface OrderService {
     List<Order> getAllByOwner(Customer owner);
 
     /**
-     * Method getAllOrders returns the allOrders of this OrderService object.
+     * Get all Orders that were never completed (status ANONYMOUS or ASSIGNED) and were created before a moment.
+     *
+     * @param createdBefore of type LocalDateTime
      *
      * @return List of Orders
      */
-    List<Order> getAllOrders();
+    List<Order> getAllUnfinishedCreatedBefore(LocalDateTime createdBefore);
 
     /**
      * Method getLimitedOrders returns a limited list of orders.

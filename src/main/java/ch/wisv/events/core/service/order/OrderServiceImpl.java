@@ -251,13 +251,16 @@ public class OrderServiceImpl implements OrderService {
     }
 
     /**
-     * Method getAllOrders returns the allOrders of this OrderService object.
+     * Get all Orders that were never completed (status ANONYMOUS or ASSIGNED) and were created before a moment.
+     *
+     * @param createdBefore of type LocalDateTime
      *
      * @return List of Orders.
      */
     @Override
-    public List<Order> getAllOrders() {
-        return orderRepository.findAll();
+    public List<Order> getAllUnfinishedCreatedBefore(LocalDateTime createdBefore) {
+        return orderRepository.findAllByStatusInAndCreatedAtBefore(
+                List.of(OrderStatus.ANONYMOUS, OrderStatus.ASSIGNED), createdBefore);
     }
 
     /**
