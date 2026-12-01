@@ -75,7 +75,7 @@
                             <div class="btn-group" role="group" aria-label="...">
                                 <a th:href="@{'/administrator/orders/delete/' + ${order.getPublicReference()}}"
                                    th:onclick="'return confirm(\'Are you sure you want to delete order #' + ${order.getId()} + '?\');'"
-                                   class="btn btn-sm btn-danger">
+                                   class="btn btn-sm btn-danger" title="Delete" aria-label="Delete">
                                     <i class="far fa-fw fa-trash-alt"></i>
                                 </a>
                             </div>
