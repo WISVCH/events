@@ -4,12 +4,10 @@ import ch.wisv.events.core.model.event.EventOverviewRow;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.support.PageableExecutionUtils;
 
 /**
@@ -34,7 +32,7 @@ class EventRepositoryCustomImpl implements EventRepositoryCustom {
                         + "from Event e left join e.products p"
                         + where
                         + " group by e.id, e.key, e.title, e.start, e.published, e.organizedBy, e.target"
-                        + buildOrderBy(pageable.getSort()),
+                        + OverviewSearch.orderBy(pageable.getSort(), SORTABLE, "e.start desc, e.id desc"),
                 EventOverviewRow.class);
         bind(query, terms);
         if (pageable.isPaged()) {
@@ -70,16 +68,5 @@ class EventRepositoryCustomImpl implements EventRepositoryCustom {
             query.setParameter("groups" + i, term.groups());
             query.setParameter("statuses" + i, term.statuses());
         }
-    }
-
-    private static String buildOrderBy(Sort sort) {
-        List<String> parts = new ArrayList<>();
-        for (Sort.Order order : sort) {
-            String path = SORTABLE.get(order.getProperty());
-            if (path != null) {
-                parts.add(path + (order.isAscending() ? " asc" : " desc"));
-            }
-        }
-        return parts.isEmpty() ? " order by e.start desc, e.id desc" : " order by " + String.join(", ", parts);
     }
 }

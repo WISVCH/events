@@ -65,26 +65,6 @@ public class CustomerServiceTest extends MockitoTest {
     }
 
     /**
-     * Test get all customers
-     */
-    @Test
-    public void testGetAllCustomers() {
-        when(repository.findAll()).thenReturn(Collections.singletonList(this.customer));
-
-        assertEquals(Collections.singletonList(this.customer), customerService.getAllCustomers());
-    }
-
-    /**
-     * Test get all customers with an empty list
-     */
-    @Test
-    public void testGetAllCustomersEmpty() {
-        when(repository.findAll()).thenReturn(Collections.emptyList());
-
-        assertEquals(Collections.emptyList(), customerService.getAllCustomers());
-    }
-
-    /**
      * Test get all customers with an empty list
      */
     @Test

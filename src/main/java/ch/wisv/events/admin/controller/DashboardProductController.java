@@ -1,13 +1,20 @@
 package ch.wisv.events.admin.controller;
 
+import ch.wisv.events.admin.utils.DataTablesPaging;
+import ch.wisv.events.admin.utils.DataTablesResponse;
+import ch.wisv.events.admin.utils.ProductTableRow;
 import ch.wisv.events.core.exception.normal.ProductInvalidException;
 import ch.wisv.events.core.exception.normal.ProductNotFoundException;
 import ch.wisv.events.core.model.product.Product;
+import ch.wisv.events.core.model.product.ProductOverviewRow;
 import ch.wisv.events.core.model.webhook.WebhookTrigger;
 import ch.wisv.events.core.service.product.ProductService;
 import ch.wisv.events.core.service.ticket.TicketService;
 import ch.wisv.events.core.webhook.WebhookPublisher;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -16,6 +23,8 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
@@ -52,17 +61,47 @@ public class DashboardProductController extends DashboardController {
     }
 
     /**
-     * Get request for ProductOverview.
-     *
-     * @param model SpringUI model
+     * Get request for ProductOverview. The table rows are loaded separately from {@link #data}.
      *
      * @return thymeleaf template path
      */
     @GetMapping
-    public String index(Model model) {
-        model.addAttribute(OBJ_PRODUCTS, this.productService.getAllProducts());
-
+    public String index() {
         return "admin/products/index";
+    }
+
+    /**
+     * Rows of the product overview table, one page at a time (DataTables server-side processing protocol).
+     *
+     * @param draw        DataTables draw counter, echoed back
+     * @param start       offset of the first row
+     * @param length      page size, 1..DataTablesPaging.MAX_PAGE_SIZE (anything else is rejected with 400)
+     * @param search      search box value, words that must all occur in the title
+     * @param orderColumn index of the column to sort on: 1 = cost, anything else = title
+     * @param orderDir    "asc" or "desc"
+     *
+     * @return DataTables response with the requested page
+     */
+    @GetMapping("/data")
+    @ResponseBody
+    public DataTablesResponse<ProductTableRow> data(
+            @RequestParam(defaultValue = "0") int draw,
+            @RequestParam(defaultValue = "0") int start,
+            @RequestParam(defaultValue = "50") int length,
+            @RequestParam(name = "search[value]", required = false) String search,
+            @RequestParam(name = "order[0][column]", defaultValue = "0") int orderColumn,
+            @RequestParam(name = "order[0][dir]", defaultValue = "asc") String orderDir
+    ) {
+        String sortProperty = orderColumn == 1 ? "cost" : "title";
+        Sort sort = Sort.by(DataTablesPaging.direction(orderDir), sortProperty).and(Sort.by(Sort.Direction.ASC, "id"));
+        Pageable pageable = DataTablesPaging.pageable(start, length, sort);
+
+        Page<ProductOverviewRow> page = productService.getOverview(search, pageable);
+        long total = DataTablesPaging.isSearch(search) ? productService.count() : page.getTotalElements();
+
+        return new DataTablesResponse<>(
+                draw, total, page.getTotalElements(), page.getContent().stream().map(ProductTableRow::of).toList()
+        );
     }
 
     /**

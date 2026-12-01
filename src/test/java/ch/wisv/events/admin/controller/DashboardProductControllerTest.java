@@ -3,7 +3,6 @@ package ch.wisv.events.admin.controller;
 import ch.wisv.events.ControllerTest;
 import ch.wisv.events.EventsApplicationTest;
 import ch.wisv.events.core.model.product.Product;
-import com.google.common.collect.ImmutableList;
 import static org.hamcrest.Matchers.any;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -13,6 +12,7 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
@@ -29,10 +29,119 @@ public class DashboardProductControllerTest extends ControllerTest {
         Product product = this.createProduct();
         productRepository.saveAndFlush(product);
 
+        // Rows are no longer rendered server-side; the page loads them from /administrator/products/data.
         mockMvc.perform(get("/administrator/products"))
                 .andExpect(status().is2xxSuccessful())
                 .andExpect(view().name("admin/products/index"))
-                .andExpect(model().attribute("products", ImmutableList.of(product)));
+                .andExpect(model().attributeDoesNotExist("products"));
+    }
+
+    @Test
+    public void testDataChildProductsShareParentStock() throws Exception {
+        Product parent = this.createProductWith("Parent", 2.5d, 3, 0, 10);
+        Product child = this.createProductWith("Child one", 2.5d, 2, 1, 99);
+        child.setParentProduct(parent);
+        productRepository.saveAndFlush(child);
+        Product otherChild = this.createProductWith("Child two", 2.5d, 1, 0, null);
+        otherChild.setParentProduct(parent);
+        productRepository.saveAndFlush(otherChild);
+
+        // default order: title ascending. Every product of the pool shows the parent's numbers: 3 + 2 + 1 of 10.
+        mockMvc.perform(get("/administrator/products/data").param("draw", "4"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.draw").value(4))
+                .andExpect(jsonPath("$.recordsTotal").value(3))
+                .andExpect(jsonPath("$.recordsFiltered").value(3))
+                .andExpect(jsonPath("$.data[0].title").value("Child one"))
+                .andExpect(jsonPath("$.data[0].key").value(child.getKey()))
+                .andExpect(jsonPath("$.data[0].totalSold").value(6))
+                .andExpect(jsonPath("$.data[0].reserved").value(1))
+                .andExpect(jsonPath("$.data[0].maxSold").value("10"))
+                .andExpect(jsonPath("$.data[0].progress").value(60.0))
+                .andExpect(jsonPath("$.data[0].progressLabel").value("60.0%"))
+                .andExpect(jsonPath("$.data[1].title").value("Child two"))
+                .andExpect(jsonPath("$.data[1].totalSold").value(6))
+                .andExpect(jsonPath("$.data[1].maxSold").value("10"))
+                .andExpect(jsonPath("$.data[2].title").value("Parent"))
+                .andExpect(jsonPath("$.data[2].totalSold").value(6))
+                .andExpect(jsonPath("$.data[2].reserved").value(0))
+                .andExpect(jsonPath("$.data[2].maxSold").value("10"))
+                .andExpect(jsonPath("$.data[2].progress").value(60.0));
+    }
+
+    @Test
+    public void testDataFormatsLikeTheOldTable() throws Exception {
+        this.createProductWith("Unlimited", 1234.5d, 7, 0, null);
+        this.createProductWith("Not sold", 0d, 0, 0, 20);
+        this.createProductWith("Over sold", 3d, 30, 0, 20);
+
+        mockMvc.perform(get("/administrator/products/data"))
+                .andExpect(jsonPath("$.data[0].title").value("Not sold"))
+                .andExpect(jsonPath("$.data[0].cost").value("€ 0,00"))
+                .andExpect(jsonPath("$.data[0].progress").value(0.0))
+                .andExpect(jsonPath("$.data[1].title").value("Over sold"))
+                .andExpect(jsonPath("$.data[1].progress").value(150.0))
+                .andExpect(jsonPath("$.data[2].title").value("Unlimited"))
+                .andExpect(jsonPath("$.data[2].cost").value("€ 1.234,50"))
+                .andExpect(jsonPath("$.data[2].maxSold").value("null"))
+                .andExpect(jsonPath("$.data[2].progress").value(100.0))
+                .andExpect(jsonPath("$.data[2].progressLabel").value("100.0%"));
+    }
+
+    @Test
+    public void testDataPagingAndSortByCost() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            this.createProductWith("Product " + i, (double) (5 - i), 0, 0, null);
+        }
+
+        mockMvc.perform(get("/administrator/products/data")
+                        .param("start", "2").param("length", "2")
+                        .param("order[0][column]", "1").param("order[0][dir]", "asc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.recordsTotal").value(5))
+                .andExpect(jsonPath("$.recordsFiltered").value(5))
+                .andExpect(jsonPath("$.data.length()").value(2))
+                .andExpect(jsonPath("$.data[0].title").value("Product 2"))
+                .andExpect(jsonPath("$.data[1].title").value("Product 1"));
+    }
+
+    @Test
+    public void testDataSearchTitleWordsMustAllMatch() throws Exception {
+        this.createProductWith("Gala ticket member", 10d, 0, 0, null);
+        this.createProductWith("Gala ticket guest", 15d, 0, 0, null);
+        this.createProductWith("Symposium 100%", 0d, 0, 0, null);
+
+        mockMvc.perform(get("/administrator/products/data").param("search[value]", "GUEST gala"))
+                .andExpect(jsonPath("$.recordsTotal").value(3))
+                .andExpect(jsonPath("$.recordsFiltered").value(1))
+                .andExpect(jsonPath("$.data[0].title").value("Gala ticket guest"));
+
+        mockMvc.perform(get("/administrator/products/data").param("search[value]", "\"ticket member\""))
+                .andExpect(jsonPath("$.recordsFiltered").value(1))
+                .andExpect(jsonPath("$.data[0].title").value("Gala ticket member"));
+
+        // LIKE wildcards are searched literally
+        mockMvc.perform(get("/administrator/products/data").param("search[value]", "%"))
+                .andExpect(jsonPath("$.recordsFiltered").value(1))
+                .andExpect(jsonPath("$.data[0].title").value("Symposium 100%"));
+    }
+
+    @Test
+    public void testDataRejectsInvalidPaging() throws Exception {
+        mockMvc.perform(get("/administrator/products/data").param("length", "0"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/administrator/products/data").param("start", "10").param("length", "50"))
+                .andExpect(status().isBadRequest());
+    }
+
+    private Product createProductWith(String title, double cost, int sold, int reserved, Integer maxSold) {
+        Product product = this.createProduct();
+        product.setTitle(title);
+        product.setCost(cost);
+        product.setSold(sold);
+        product.setReserved(reserved);
+        product.setMaxSold(maxSold);
+        return productRepository.saveAndFlush(product);
     }
 
     @Test
