@@ -9,6 +9,7 @@ import ch.wisv.events.sales.service.SalesService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import java.util.Set;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,6 +22,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping(value = "/sales/scan/event/{key}")
 @PreAuthorize("hasRole('USER')")
 public class SalesScanEventController {
+
+    /** The scan pages that exist; the view name is built from the URL, so only these are allowed. */
+    private static final Set<String> SCAN_METHODS = Set.of("qrcode", "barcode", "code");
+
 
     /** Attribute event. */
     private static final String ATTR_EVENT = "event";
@@ -75,7 +80,13 @@ public class SalesScanEventController {
 
                 return ERROR_REDIRECT;
             }
+            if (!SCAN_METHODS.contains(method)) {
+                redirect.addFlashAttribute(ATTR_ERROR, "Unknown scan method.");
+
+                return ERROR_REDIRECT;
+            }
             model.addAttribute(ATTR_EVENT, event);
+            model.addAttribute("attendance", eventService.getAttendance(event));
 
             return "sales/scan/event/" + method;
         } catch (EventNotFoundException e) {

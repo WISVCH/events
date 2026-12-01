@@ -75,13 +75,15 @@
     <div class="row">
         <div class="col-md-12">
             <h3>Scan QR code for event: <span th:text="${event.getTitle()}"></span></h3>
+            <p id="checkInCount" class="lead text-center w-100 mb-3" th:if="${attendance != null}"
+               th:text="${attendance.getScannedCount()} + ' of ' + ${attendance.getTicketsCount()} + ' checked in'"></p>
         </div>
     </div>
 </div>
 
 <div class="fixed-bottom p-3">
     <a th:href="@{'/sales/scan/event/' + ${event.getKey()} + '/code'}" class="btn btn-lg btn-block btn-dark">
-        go to code scanner
+        Enter a code or search by name
     </a>
 </div>
 
@@ -125,6 +127,7 @@
 </div>
 
 <script th:src="@{/webjars/jquery/dist/jquery.min.js}"></script>
+<script th:src="@{/js/sales/scan-feedback.js}"></script>
 
 <div class="container-fluid" id="video-container">
     <video id="qr-video"></video>
@@ -156,13 +159,16 @@
                         $("#successTicket").text(data.object.ticket.productTitle);
                         $("#successCustomer").text(data.object.ticket.ownerName);
                         $("#successPage").removeClass("d-none");
+                    ScanFeedback.success(data);
                     } else if (xhr.status === 208) {
                         $("#doubleTicket").text(data.object.ticket.productTitle);
                         $("#doubleCustomer").text(data.object.ticket.ownerName);
                         $("#doublePage").removeClass("d-none");
+                    ScanFeedback.alreadyScanned(data);
                     } else {
                         $("#errorMessage").text(data.responseJSON.message);
                         $("#errorPage").removeClass("d-none");
+                    ScanFeedback.error();
                     }
                 });
             }

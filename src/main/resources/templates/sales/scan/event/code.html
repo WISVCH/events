@@ -54,6 +54,8 @@
 
             <div class="row text-center">
                 <h3 class="w-100 mb-5" th:text="${event.getTitle()}"></h3>
+                <p id="checkInCount" class="lead text-center w-100 mb-3" th:if="${attendance != null}"
+               th:text="${attendance.getScannedCount()} + ' of ' + ${attendance.getTicketsCount()} + ' checked in'"></p>
 
                 <div class="col-12">
                     <div class="form-group">
@@ -62,6 +64,13 @@
                     </div>
 
                     <button id="submit" class="btn btn-lg btn-block btn-secondary">Submit</button>
+                </div>
+
+                <!-- For people who can't show their QR code: find their ticket by name and check it in. -->
+                <div class="col-12 mt-4 text-left">
+                    <label for="nameSearch">No QR code? Search by name</label>
+                    <input type="search" class="form-control input-lg" id="nameSearch" placeholder="Name" autocomplete="off">
+                    <div id="nameResults" class="list-group mt-2" style="max-height: 40vh; overflow-y: auto;"></div>
                 </div>
             </div>
         </main>
@@ -114,6 +123,7 @@
 </div>
 
 <script th:src="@{/webjars/jquery/dist/jquery.min.js}"></script>
+<script th:src="@{/js/sales/scan-feedback.js}"></script>
 <script>
     $(document).ready(function () {
         $("#submit").on('click touchstart', function (e) {
@@ -132,16 +142,57 @@
                     $("#successTicket").text(data.object.ticket.productTitle);
                     $("#successCustomer").text(data.object.ticket.ownerName);
                     $("#successPage").removeClass("d-none");
+                    ScanFeedback.success(data);
                 } else if (xhr.status === 208) {
                     $("#doubleTicket").text(data.object.ticket.productTitle);
                     $("#doubleCustomer").text(data.object.ticket.ownerName);
                     $("#doublePage").removeClass("d-none");
+                    ScanFeedback.alreadyScanned(data);
                 } else {
                     const message = data.responseJSON ? data.responseJSON.message : data.message;
                     $("#errorMessage").text(message);
                     $("#errorPage").removeClass("d-none");
+                    ScanFeedback.error();
                 }
             });
+        });
+
+        // Search by name: every result can be checked in with the same code endpoint as a typed code.
+        var searchUrl = "[[@{/api/v1/sales/scan/event/{key}/search(key=${event.getKey()})}]]";
+        var searchTimeout = null;
+        $("#nameSearch").on('input', function () {
+            var name = $(this).val().trim();
+            clearTimeout(searchTimeout);
+            if (name.length < 2) {
+                $("#nameResults").empty();
+                return;
+            }
+            searchTimeout = setTimeout(function () {
+                $.getJSON(searchUrl, {name: name}).done(function (data) {
+                    var results = $("#nameResults").empty();
+                    var tickets = data.object.tickets;
+                    if (tickets.length === 0) {
+                        results.append($('<div class="list-group-item text-muted">').text('No tickets found for this name.'));
+                    }
+                    tickets.forEach(function (ticket) {
+                        var item = $('<div class="list-group-item d-flex justify-content-between align-items-center">');
+                        var label = $('<div>').append($('<strong>').text(ticket.name))
+                            .append($('<small class="d-block text-muted">').text(ticket.product));
+                        var button = $('<button type="button" class="btn btn-sm">');
+                        if (ticket.scanned) {
+                            button.addClass('btn-light').prop('disabled', true).text('Checked in');
+                        } else {
+                            button.addClass('btn-primary').text('Check in').on('click', function () {
+                                $("#code").val(ticket.code);
+                                $("#submit").trigger('click');
+                                $("#nameSearch").val('');
+                                results.empty();
+                            });
+                        }
+                        results.append(item.append(label).append(button));
+                    });
+                });
+            }, 300);
         });
 
         $("#errorPage, #successPage, #doublePage").on('click touchstart', function (e) {

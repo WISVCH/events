@@ -1,5 +1,6 @@
 package ch.wisv.events.sales.controller.scan;
 
+import ch.wisv.events.core.admin.Attendance;
 import ch.wisv.events.core.exception.normal.EventsException;
 import ch.wisv.events.core.exception.normal.TicketNotFoundException;
 import ch.wisv.events.core.model.customer.Customer;
@@ -14,10 +15,12 @@ import java.util.Objects;
 
 import ch.wisv.events.sales.model.ScanDto;
 import ch.wisv.events.sales.service.SalesService;
+import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -102,6 +105,41 @@ public class SalesScanRestController {
     }
 
     /**
+     * Find tickets of the event by (part of) the holder's name, for people who can't show their QR code. Each result
+     * carries the ticket's code, which can then be checked in with {@link #codeScanner}.
+     *
+     * @param key  event key
+     * @param name part of the holder's name
+     *
+     * @return ResponseEntity with at most 20 tickets
+     */
+    @GetMapping("/search")
+    public ResponseEntity searchByName(@PathVariable String key, @RequestParam("name") String name) {
+        try {
+            Event event = eventService.getByKey(key);
+            if (!salesService.hasAccessToEvent(authenticationService.getCurrentCustomer(), event)) {
+                return createResponseEntity(HttpStatus.FORBIDDEN, "You do not have access to this event.");
+            }
+
+            JSONArray tickets = new JSONArray();
+            for (Ticket ticket : ticketService.searchByEventAndOwnerName(event, name)) {
+                JSONObject row = new JSONObject();
+                row.put("name", ticket.getOwner().getName());
+                row.put("product", ticket.getProduct().getTitle());
+                row.put("scanned", ticket.getStatus() != TicketStatus.OPEN);
+                row.put("code", ticket.getUniqueCode());
+                tickets.add(row);
+            }
+            JSONObject json = new JSONObject();
+            json.put("tickets", tickets);
+
+            return createResponseEntity(HttpStatus.OK, tickets.size() + " ticket(s) found", json);
+        } catch (EventsException e) {
+            return createResponseEntity(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
+    }
+
+    /**
      * Scan a Ticket using a unique code.
      *
      * @param event      of type Event
@@ -147,13 +185,18 @@ public class SalesScanRestController {
 
             json.put("ticket", scan);
 
-            if (ticket.getStatus() == TicketStatus.OPEN) {
+            boolean firstScan = ticket.getStatus() == TicketStatus.OPEN;
+            if (firstScan) {
                 ticketService.updateStatus(ticket, TicketStatus.SCANNED);
-
-                return createResponseEntity(HttpStatus.OK, "Ticket scan successful", json);
-            } else {
-                return createResponseEntity(HttpStatus.ALREADY_REPORTED, "Ticket has already been scanned", json);
             }
+            // Running count for the door staff: "312 of 1540 checked in".
+            Attendance attendance = eventService.getAttendance(event);
+            json.put("checkedIn", attendance.getScannedCount());
+            json.put("total", attendance.getTicketsCount());
+
+            return firstScan
+                    ? createResponseEntity(HttpStatus.OK, "Ticket scan successful", json)
+                    : createResponseEntity(HttpStatus.ALREADY_REPORTED, "Ticket has already been scanned", json);
         } catch (EventsException e) {
             return createResponseEntity(HttpStatus.BAD_REQUEST, e.getMessage());
         }

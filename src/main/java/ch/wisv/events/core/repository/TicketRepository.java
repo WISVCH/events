@@ -6,7 +6,10 @@ import ch.wisv.events.core.model.product.Product;
 import ch.wisv.events.core.model.ticket.Ticket;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 /**
  * TicketRepository interface.
@@ -79,6 +82,20 @@ public interface TicketRepository extends JpaRepository<Ticket, Integer> {
      * @return Optional
      */
     Optional<Ticket> findByProductAndUniqueCode(Product product, String uniqueCode);
+
+    /**
+     * Find tickets of the given products whose holder's name matches a pattern, for checking people in by name.
+     *
+     * @param products    products of the event
+     * @param namePattern lower-case LIKE pattern with '\' as escape character
+     * @param pageable    maximum number of results
+     *
+     * @return List of Ticket, by holder name
+     */
+    @Query("select t from Ticket t join fetch t.owner c join fetch t.product p "
+            + "where p in :products and lower(c.name) like :namePattern escape '\\' order by c.name, t.id")
+    List<Ticket> findByProductInAndOwnerNameLike(@Param("products") List<Product> products,
+                                                @Param("namePattern") String namePattern, Pageable pageable);
 
     /**
      * Find Ticket by key.

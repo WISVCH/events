@@ -107,13 +107,15 @@
         <div class="col-12 text-center text-light">
             <p>Scan barcode for event</p>
             <h3 th:text="${event.getTitle()}"></h3>
+            <p id="checkInCount" class="lead text-center w-100 mb-3" th:if="${attendance != null}"
+               th:text="${attendance.getScannedCount()} + ' of ' + ${attendance.getTicketsCount()} + ' checked in'"></p>
         </div>
     </div>
 </div>
 
 <div class="fixed-bottom p-3">
     <a th:href="@{'/sales/scan/event/' + ${event.getKey()} + '/code'}" class="btn btn-lg btn-block btn-dark">
-        go to code scanner
+        Enter a code or search by name
     </a>
 </div>
 
@@ -160,6 +162,7 @@
 </div>
 
 <script th:src="@{/webjars/jquery/dist/jquery.min.js}"></script>
+<script th:src="@{/js/sales/scan-feedback.js}"></script>
 <script src="//webrtc.github.io/adapter/adapter-latest.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/quagga/0.12.1/quagga.js" integrity="sha384-dSYsISAzvwAxd8fKBwtMKG3U6MkuTP6US8/H0/ccyRtoiif/WMfO3qtbcJn0pgiA" crossorigin="anonymous"></script>
 <script>
@@ -240,13 +243,16 @@
                     $("#successTicket").text(data.object.ticket.productTitle);
                     $("#successCustomer").text(data.object.ticket.ownerName);
                     $("#successPage").removeClass("d-none");
+                    ScanFeedback.success(data);
                 } else if (xhr.status === 208) {
                     $("#doubleTicket").text(data.object.ticket.productTitle);
                     $("#doubleCustomer").text(data.object.ticket.ownerName);
                     $("#doublePage").removeClass("d-none");
+                    ScanFeedback.alreadyScanned(data);
                 } else {
                     $("#errorMessage").text(data.message);
                     $("#errorPage").removeClass("d-none");
+                    ScanFeedback.error();
                 }
             });
         });
