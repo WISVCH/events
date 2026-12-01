@@ -417,3 +417,9 @@ h1 .badge-info, h1 .badge-primary {
     opacity: 0.4;
     transition: opacity 0.15s ease-in-out;
 }
+
+/* Order status badges (orders overview and order page). */
+.order-status { color: #fff; background-color: #6c757d; }
+.order-status-paid { background-color: #3d9a3d; }
+.order-status-reservation, .order-status-pending { color: #000; background-color: #FBBB21; }
+.order-status-rejected, .order-status-error { background-color: #ef4545; }

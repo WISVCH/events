@@ -86,11 +86,12 @@
                                     </label>
                                 </div>
                                 <div class="form-group col-sm-6">
-                                    <label>Status
-                                        <input type="text" class="form-control-plaintext"
-                                               th:value="${order.getStatus()}"
-                                               readonly>
-                                    </label>
+                                    <label>Status</label>
+                                    <p class="form-control-plaintext">
+                                        <span class="badge order-status"
+                                              th:classappend="'order-status-' + ${#strings.toLowerCase(order.getStatus().name())}"
+                                              th:text="${order.getStatus().getDisplayName()}"></span>
+                                    </p>
                                 </div>
                                 <div class="form-group col-sm-6">
                                     <label>Payment method

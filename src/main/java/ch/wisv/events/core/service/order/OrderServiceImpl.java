@@ -7,6 +7,7 @@ import ch.wisv.events.core.exception.normal.ProductNotFoundException;
 import ch.wisv.events.core.model.customer.Customer;
 import ch.wisv.events.core.model.order.Order;
 import ch.wisv.events.core.model.order.OrderProduct;
+import ch.wisv.events.core.model.order.OrderOverviewRow;
 import ch.wisv.events.core.model.order.OrderProductDto;
 import ch.wisv.events.core.model.order.OrderStatus;
 
@@ -24,6 +25,7 @@ import ch.wisv.events.core.model.product.Product;
 import ch.wisv.events.core.model.ticket.Ticket;
 import ch.wisv.events.core.repository.OrderProductRepository;
 import ch.wisv.events.core.repository.OrderRepository;
+import ch.wisv.events.core.repository.OverviewSearch;
 import ch.wisv.events.core.service.mail.MailService;
 import ch.wisv.events.core.service.product.ProductService;
 import ch.wisv.events.core.service.ticket.TicketService;
@@ -39,8 +41,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.mail.MailSendException;
 
 /**
@@ -260,14 +262,14 @@ public class OrderServiceImpl implements OrderService {
         return orderRepository.findAll();
     }
 
-    /**
-     * Method getLimitedOrders returns a limited list of orders.
-     *
-     * @return List of Orders, with a limit.
-     */
     @Override
-    public List<Order> getLimitedOrders() {
-        return orderRepository.findAll(PageRequest.of(0, 100).withSort(Sort.by(Sort.Direction.DESC, "createdAt"))).getContent();
+    public Page<OrderOverviewRow> getOverview(String search, List<OrderStatus> statuses, String eventKey, Pageable pageable) {
+        return orderRepository.findOverview(OverviewSearch.containsPatterns(search), statuses, eventKey, pageable);
+    }
+
+    @Override
+    public long count() {
+        return orderRepository.count();
     }
 
     /**

@@ -6,11 +6,14 @@ import ch.wisv.events.core.exception.normal.OrderNotFoundException;
 import ch.wisv.events.core.exception.normal.ProductNotFoundException;
 import ch.wisv.events.core.model.customer.Customer;
 import ch.wisv.events.core.model.order.Order;
+import ch.wisv.events.core.model.order.OrderOverviewRow;
 import ch.wisv.events.core.model.order.OrderProductDto;
 import ch.wisv.events.core.model.order.OrderStatus;
 import ch.wisv.events.core.model.product.Product;
 
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 /**
  * OrderService interface.
@@ -85,11 +88,23 @@ public interface OrderService {
     List<Order> getAllOrders();
 
     /**
-     * Method getLimitedOrders returns a limited list of orders.
+     * One page of order summaries for the admin overview, without loading Order entities.
      *
-     * @return List of Orders, with a limit.
+     * @param search   free text, split into words that must all occur in the reference, customer name or e-mail, or a
+     *                 product title (case-insensitive); null/blank = all
+     * @param statuses only orders with one of these statuses, null or empty for all
+     * @param eventKey only orders with a product of this event, null for all
+     * @param pageable page and sort (sort on "createdAt" or "amount")
+     * @return page of OrderOverviewRow
      */
-    List<Order> getLimitedOrders();
+    Page<OrderOverviewRow> getOverview(String search, List<OrderStatus> statuses, String eventKey, Pageable pageable);
+
+    /**
+     * Get the count of all orders.
+     *
+     * @return number of orders
+     */
+    long count();
 
     /**
      * Get a list of all the Reservation Orders.

@@ -16,7 +16,7 @@ import org.springframework.data.repository.query.Param;
 /**
  * OrderRepository interface.
  */
-public interface OrderRepository extends JpaRepository<Order, Integer> {
+public interface OrderRepository extends JpaRepository<Order, Integer>, OrderRepositoryCustom {
 
     /**
      * Method findOneByPublicReference find Order by public reference.

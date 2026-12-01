@@ -2,9 +2,13 @@ package ch.wisv.events.admin.controller;
 
 import ch.wisv.events.ControllerTest;
 import ch.wisv.events.EventsApplicationTest;
+import ch.wisv.events.core.model.customer.Customer;
+import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.order.Order;
 import ch.wisv.events.core.model.order.OrderStatus;
+import ch.wisv.events.core.model.product.Product;
 import com.google.common.collect.ImmutableList;
+import java.time.LocalDateTime;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -12,6 +16,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -24,12 +29,83 @@ public class DashboardOrderControllerTest extends ControllerTest {
 
     @Test
     public void testIndex() throws Exception {
-        Order order = this.createOrder(this.createCustomer(), ImmutableList.of(this.createProduct()), OrderStatus.PAID, "tests");
-
+        // Rows are no longer rendered server-side; the page loads them from /administrator/orders/data.
         mockMvc.perform(get("/administrator/orders"))
                 .andExpect(status().is2xxSuccessful())
                 .andExpect(view().name("admin/orders/index"))
-                .andExpect(model().attribute("orders", ImmutableList.of(order)));
+                .andExpect(model().attributeExists("statusFilters"))
+                .andExpect(model().attributeDoesNotExist("orders", "filterEvent"));
+    }
+
+    @Test
+    public void testIndexFilteredByEvent() throws Exception {
+        Event event = this.createEvent();
+
+        mockMvc.perform(get("/administrator/orders").param("event", event.getKey()))
+                .andExpect(status().is2xxSuccessful())
+                .andExpect(model().attribute("filterEvent", event));
+    }
+
+    @Test
+    public void testDataNewestFirstWithProductsAndStatus() throws Exception {
+        Customer customer = this.createCustomer();
+        Order older = this.createOrderAt(customer, "Lunch ticket", OrderStatus.PAID, LocalDateTime.now().minusDays(2));
+        Order newer = this.createOrderAt(customer, "Gala ticket", OrderStatus.RESERVATION, LocalDateTime.now().minusDays(1));
+
+        mockMvc.perform(get("/administrator/orders/data").param("draw", "3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.draw").value(3))
+                .andExpect(jsonPath("$.recordsTotal").value(2))
+                .andExpect(jsonPath("$.data[0].key").value(newer.getPublicReference()))
+                .andExpect(jsonPath("$.data[0].products").value("Gala ticket (1x)"))
+                .andExpect(jsonPath("$.data[0].status").value("RESERVATION"))
+                .andExpect(jsonPath("$.data[0].statusLabel").value("Reserved"))
+                .andExpect(jsonPath("$.data[0].customerName").value(customer.getName()))
+                .andExpect(jsonPath("$.data[1].key").value(older.getPublicReference()))
+                .andExpect(jsonPath("$.data[1].statusLabel").value("Paid"));
+    }
+
+    @Test
+    public void testDataFiltersByStatusEventAndSearch() throws Exception {
+        Customer customer = this.createCustomer();
+        Order paid = this.createOrderAt(customer, "Gala ticket", OrderStatus.PAID, LocalDateTime.now().minusDays(1));
+        Order expired = this.createOrderAt(customer, "Lunch ticket", OrderStatus.EXPIRED, LocalDateTime.now().minusDays(1));
+        Event gala = this.createEvent();
+        Product galaTicket = paid.getOrderProducts().get(0).getProduct();
+        gala.addProduct(galaTicket);
+        productRepository.saveAndFlush(galaTicket);
+
+        mockMvc.perform(get("/administrator/orders/data").param("status", "EXPIRED"))
+                .andExpect(jsonPath("$.recordsTotal").value(2))
+                .andExpect(jsonPath("$.recordsFiltered").value(1))
+                .andExpect(jsonPath("$.data[0].key").value(expired.getPublicReference()));
+        mockMvc.perform(get("/administrator/orders/data").param("status", "ANONYMOUS,ASSIGNED"))
+                .andExpect(jsonPath("$.recordsFiltered").value(0));
+        mockMvc.perform(get("/administrator/orders/data").param("event", gala.getKey()))
+                .andExpect(jsonPath("$.recordsFiltered").value(1))
+                .andExpect(jsonPath("$.data[0].key").value(paid.getPublicReference()));
+        mockMvc.perform(get("/administrator/orders/data").param("search[value]", "LUNCH"))
+                .andExpect(jsonPath("$.recordsFiltered").value(1))
+                .andExpect(jsonPath("$.data[0].key").value(expired.getPublicReference()));
+        mockMvc.perform(get("/administrator/orders/data").param("search[value]", paid.getPublicReference().substring(0, 8)))
+                .andExpect(jsonPath("$.recordsFiltered").value(1));
+        mockMvc.perform(get("/administrator/orders/data").param("search[value]", customer.getEmail()))
+                .andExpect(jsonPath("$.recordsFiltered").value(2));
+    }
+
+    @Test
+    public void testDataRejectsUnknownStatus() throws Exception {
+        mockMvc.perform(get("/administrator/orders/data").param("status", "NOPE"))
+                .andExpect(status().isBadRequest());
+    }
+
+    private Order createOrderAt(Customer customer, String productTitle, OrderStatus status, LocalDateTime createdAt) {
+        Product product = this.createProduct();
+        product.setTitle(productTitle);
+        productRepository.saveAndFlush(product);
+        Order order = this.createOrder(customer, ImmutableList.of(product), status, "tests");
+        order.setCreatedAt(createdAt);
+        return orderRepository.saveAndFlush(order);
     }
 
 
