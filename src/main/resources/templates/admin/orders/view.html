@@ -47,20 +47,38 @@
                     <div class="card mb-5">
                         <h6 class="card-header">Reservation approval</h6>
                         <div class="card-body">
+                            <p>Paid at the board? Approve it with the payment method used.</p>
                             <div class="row">
-                                <div class="col-4">
-                                    <a th:href="@{'/administrator/orders/approve/' + ${order.getPublicReference()} + '/CARD'}"
-                                       class="btn btn-block btn-success">Card</a>
-                                </div>
-                                <div class="col-4">
-                                    <a th:href="@{'/administrator/orders/approve/' + ${order.getPublicReference()} + '/CASH'}"
-                                       class="btn btn-block btn-success">Cash</a>
-                                </div>
-                                <div class="col-4">
-                                    <a th:href="@{'/administrator/orders/delete/' + ${order.getPublicReference()} }"
-                                       class="btn btn-block btn-danger">Reject</a>
-                                </div>
+                                <form class="col-4" method="post"
+                                      th:action="@{/administrator/orders/approve/{key}/CARD(key=${order.getPublicReference()})}">
+                                    <button type="submit" class="btn btn-block btn-success">Paid by card</button>
+                                </form>
+                                <form class="col-4" method="post"
+                                      th:action="@{/administrator/orders/approve/{key}/CASH(key=${order.getPublicReference()})}">
+                                    <button type="submit" class="btn btn-block btn-success">Paid in cash</button>
+                                </form>
+                                <form class="col-4" method="post"
+                                      th:action="@{/administrator/orders/reject/{key}(key=${order.getPublicReference()})}"
+                                      onsubmit="return confirm('Reject this reservation? Its tickets are released for others.');">
+                                    <button type="submit" class="btn btn-block btn-danger">Reject</button>
+                                </form>
                             </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="row" th:if="${order.getStatus() == T(ch.wisv.events.core.model.order.OrderStatus).PAID}">
+                <div class="col">
+                    <div class="card mb-5">
+                        <h6 class="card-header">Reject order</h6>
+                        <div class="card-body d-flex justify-content-between align-items-center">
+                            <span>Rejecting removes the tickets and releases the stock. A payment is <strong>not</strong>
+                                refunded automatically: refund it in Mollie or CH Pay.</span>
+                            <form class="ml-3" method="post"
+                                  th:action="@{/administrator/orders/reject/{key}(key=${order.getPublicReference()})}"
+                                  onsubmit="return confirm('Reject this paid order? Its tickets are removed. Refund the payment yourself in Mollie or CH Pay.');">
+                                <button type="submit" class="btn btn-danger text-nowrap">Reject order</button>
+                            </form>
                         </div>
                     </div>
                 </div>
@@ -142,13 +160,13 @@
                                     </label>
                                 </div>
                             </div>
-                            <div class="row">
-                                <div class="col">
-                                    <a th:href="@{'/administrator/orders/resend-confirmation-mail/' + ${order.getPublicReference()}}"
-                                       class="btn btn-block btn-info">
-                                        <i class="fas fa-redo"></i> Send confirmation mail
-                                    </a>
-                                </div>
+                            <div class="row" th:if="${order.getStatus() == T(ch.wisv.events.core.model.order.OrderStatus).PAID}">
+                                <form class="col" method="post"
+                                      th:action="@{/administrator/orders/resend-confirmation-mail/{key}(key=${order.getPublicReference()})}">
+                                    <button type="submit" class="btn btn-block btn-info">
+                                        <i class="fas fa-redo"></i> Send confirmation mail again
+                                    </button>
+                                </form>
                             </div>
                         </div>
                     </div>

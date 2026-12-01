@@ -28,6 +28,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
@@ -188,25 +189,27 @@ public class DashboardOrderController extends DashboardController {
     }
 
     /**
-     * Set the order status to REJECTED, "deleting" the error.
+     * Reject a paid or reserved order: its tickets are deleted and the stock is released. A payment is not refunded
+     * automatically.
      *
      * @param redirect of type RedirectAttributes
      * @param key      of type String
      *
      * @return String
      */
-    @GetMapping("/delete/{key}")
-    public String delete(RedirectAttributes redirect, @PathVariable String key) {
+    @PostMapping("/reject/{key}")
+    public String reject(RedirectAttributes redirect, @PathVariable String key) {
         try {
             Order order = orderService.getByReference(key);
             orderService.updateOrderStatus(order, OrderStatus.REJECTED);
 
-            redirect.addFlashAttribute(FLASH_SUCCESS, "Order #" + order.getId() + " has been rejected!");
+            redirect.addFlashAttribute(FLASH_SUCCESS, "Order #" + order.getId() + " has been rejected: its tickets are "
+                    + "removed and the stock is released. If it was paid, refund it yourself in Mollie or CH Pay.");
         } catch (EventsException e) {
             redirect.addFlashAttribute(FLASH_ERROR, e.getMessage());
         }
 
-        return "redirect:/administrator/orders";
+        return "redirect:/administrator/orders/view/" + key;
     }
 
     /**
@@ -217,7 +220,7 @@ public class DashboardOrderController extends DashboardController {
      *
      * @return String
      */
-    @GetMapping("/resend-confirmation-mail/{key}")
+    @PostMapping("/resend-confirmation-mail/{key}")
     public String resendConfirmationMail(RedirectAttributes redirect, @PathVariable String key) {
         try {
             Order order = orderService.getByReference(key);
@@ -240,7 +243,7 @@ public class DashboardOrderController extends DashboardController {
      *
      * @return String
      */
-    @GetMapping("/approve/{key}/{payment}")
+    @PostMapping("/approve/{key}/{payment}")
     public String approve(RedirectAttributes redirect, @PathVariable String key, @PathVariable PaymentMethod payment) {
         try {
             Order order = orderService.getByReference(key);
@@ -252,6 +255,6 @@ public class DashboardOrderController extends DashboardController {
             redirect.addFlashAttribute(FLASH_ERROR, e.getMessage());
         }
 
-        return "redirect:/administrator/orders";
+        return "redirect:/administrator/orders/view/" + key;
     }
 }

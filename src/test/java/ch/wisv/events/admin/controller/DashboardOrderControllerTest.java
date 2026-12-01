@@ -14,7 +14,9 @@ import org.junit.runner.RunWith;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import static org.junit.Assert.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
@@ -128,30 +130,42 @@ public class DashboardOrderControllerTest extends ControllerTest {
     }
 
     @Test
-    public void testDelete() throws Exception {
+    public void testReject() throws Exception {
         Order order = this.createOrder(this.createCustomer(), ImmutableList.of(this.createProduct()), OrderStatus.PAID, "tests");
 
-        mockMvc.perform(get("/administrator/orders/delete/" + order.getPublicReference()))
+        mockMvc.perform(post("/administrator/orders/reject/" + order.getPublicReference()))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/administrator/orders"))
+                .andExpect(redirectedUrl("/administrator/orders/view/" + order.getPublicReference()))
                 .andExpect(flash().attributeExists("success"));
+        assertEquals(OrderStatus.REJECTED, orderRepository.findById(order.getId()).orElseThrow().getStatus());
     }
 
     @Test
-    public void testDeleteNotFound() throws Exception {
-        mockMvc.perform(get("/administrator/orders/delete/not-found"))
+    public void testRejectIsNotAvailableAsLink() throws Exception {
+        Order order = this.createOrder(this.createCustomer(), ImmutableList.of(this.createProduct()), OrderStatus.PAID, "tests");
+
+        // State changes are POST only, so a link (or an image on another site) cannot trigger them.
+        mockMvc.perform(get("/administrator/orders/reject/" + order.getPublicReference()))
+                .andExpect(status().isMethodNotAllowed());
+        mockMvc.perform(get("/administrator/orders/delete/" + order.getPublicReference()))
+                .andExpect(status().isNotFound());
+        assertEquals(OrderStatus.PAID, orderRepository.findById(order.getId()).orElseThrow().getStatus());
+    }
+
+    @Test
+    public void testRejectNotFound() throws Exception {
+        mockMvc.perform(post("/administrator/orders/reject/not-found"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/administrator/orders"))
                 .andExpect(flash().attribute("error", "Order with reference not-found not found!"));
     }
 
     @Test
-    public void testDeleteAlreadyRejected() throws Exception {
+    public void testRejectAlreadyRejected() throws Exception {
         Order order = this.createOrder(this.createCustomer(), ImmutableList.of(this.createProduct()), OrderStatus.REJECTED, "tests");
 
-        mockMvc.perform(get("/administrator/orders/delete/" + order.getPublicReference()))
+        mockMvc.perform(post("/administrator/orders/reject/" + order.getPublicReference()))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/administrator/orders"))
+                .andExpect(redirectedUrl("/administrator/orders/view/" + order.getPublicReference()))
                 .andExpect(flash().attribute("error", "Not allowed to update status from REJECTED to REJECTED"));
     }
 
@@ -159,17 +173,17 @@ public class DashboardOrderControllerTest extends ControllerTest {
     public void testApprove() throws Exception {
         Order order = this.createOrder(this.createCustomer(), ImmutableList.of(this.createProduct()), OrderStatus.RESERVATION, "tests");
 
-        mockMvc.perform(get("/administrator/orders/approve/" + order.getPublicReference() + "/IDEAL"))
+        mockMvc.perform(post("/administrator/orders/approve/" + order.getPublicReference() + "/CASH"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/administrator/orders"))
+                .andExpect(redirectedUrl("/administrator/orders/view/" + order.getPublicReference()))
                 .andExpect(flash().attributeExists("success"));
+        assertEquals(OrderStatus.PAID, orderRepository.findById(order.getId()).orElseThrow().getStatus());
     }
 
     @Test
     public void testApproveNotFound() throws Exception {
-        mockMvc.perform(get("/administrator/orders/approve/not-found/IDEAL"))
+        mockMvc.perform(post("/administrator/orders/approve/not-found/IDEAL"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/administrator/orders"))
                 .andExpect(flash().attribute("error", "Order with reference not-found not found!"));
     }
 
@@ -177,7 +191,7 @@ public class DashboardOrderControllerTest extends ControllerTest {
     public void testApproveInvalidPaymentMethod() throws Exception {
         Order order = this.createOrder(this.createCustomer(), ImmutableList.of(this.createProduct()), OrderStatus.RESERVATION, "tests");
 
-        mockMvc.perform(get("/administrator/orders/approve/" + order.getPublicReference() + "/INVALID"))
+        mockMvc.perform(post("/administrator/orders/approve/" + order.getPublicReference() + "/INVALID"))
                 .andExpect(status().is4xxClientError());
     }
 
@@ -185,7 +199,7 @@ public class DashboardOrderControllerTest extends ControllerTest {
     public void testResendConfirmationMail() throws Exception {
         Order order = this.createOrder(this.createCustomer(), ImmutableList.of(this.createProduct()), OrderStatus.RESERVATION, "tests");
 
-        mockMvc.perform(get("/administrator/orders/resend-confirmation-mail/" + order.getPublicReference()))
+        mockMvc.perform(post("/administrator/orders/resend-confirmation-mail/" + order.getPublicReference()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/administrator/orders/view/" + order.getPublicReference()))
                 .andExpect(flash().attributeExists("success"))
@@ -196,7 +210,7 @@ public class DashboardOrderControllerTest extends ControllerTest {
     public void testResendConfirmationMailNotFound() throws Exception {
         this.createOrder(this.createCustomer(), ImmutableList.of(this.createProduct()), OrderStatus.RESERVATION, "tests");
 
-        mockMvc.perform(get("/administrator/orders/resend-confirmation-mail/not-found"))
+        mockMvc.perform(post("/administrator/orders/resend-confirmation-mail/not-found"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/administrator/orders/view/not-found"))
                 .andExpect(flash().attributeExists("error"))
