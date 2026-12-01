@@ -15,11 +15,14 @@ import org.junit.runner.RunWith;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.web.servlet.MvcResult;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.hamcrest.Matchers.is;
+import static org.junit.Assert.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -79,6 +82,29 @@ public class SalesStatsControllersTest extends ControllerTest {
             .andExpect(status().isOk())
             .andExpect(view().name("sales/stats/event/index"))
             .andExpect(model().attributeExists("event", "moneyEarned", "ticketsSold", "orders"));
+    }
+
+    @Test
+    public void eventsControllerListsNewestOrdersFirst() throws Exception {
+        Event event = createEvent();
+        Product product = createProduct();
+        event.addProduct(product);
+        productRepository.saveAndFlush(product);
+        Customer customer = this.order.getOwner();
+        Order older = createOrder(customer, List.of(product), OrderStatus.PAID, "");
+        older.setCreatedAt(LocalDateTime.now().minusDays(2));
+        orderRepository.saveAndFlush(older);
+        Order newer = createOrder(customer, List.of(product), OrderStatus.PAID, "");
+        newer.setCreatedAt(LocalDateTime.now().minusDays(1));
+        orderRepository.saveAndFlush(newer);
+
+        MvcResult result = mockMvc.perform(get("/sales/stats/event/" + event.getKey()))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        @SuppressWarnings("unchecked")
+        List<Order> orders = (List<Order>) result.getModelAndView().getModel().get("orders");
+        assertEquals(List.of(newer.getId(), older.getId()), orders.stream().map(Order::getId).toList());
     }
 
     /**

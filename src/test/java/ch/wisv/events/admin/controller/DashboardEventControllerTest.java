@@ -239,6 +239,18 @@ public class DashboardEventControllerTest extends ControllerTest {
     }
 
     @Test
+    public void testViewShowsSafeDescription() throws Exception {
+        Event event = this.createEvent();
+        event.setDescription("<p><strong>Bring a coat</strong></p><script>alert('x')</script><p onclick=\"alert('y')\">Hi</p>");
+        eventRepository.saveAndFlush(event);
+
+        mockMvc.perform(get("/administrator/events/view/" + event.getKey()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<strong>Bring a coat</strong>")))
+                .andExpect(content().string(not(containsString("alert("))));
+    }
+
+    @Test
     public void testViewNotFound() throws Exception {
         mockMvc.perform(get("/administrator/events/view/not-found"))
                 .andExpect(status().is3xxRedirection())
