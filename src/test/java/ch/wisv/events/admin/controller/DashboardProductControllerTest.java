@@ -3,7 +3,6 @@ package ch.wisv.events.admin.controller;
 import ch.wisv.events.ControllerTest;
 import ch.wisv.events.EventsApplicationTest;
 import ch.wisv.events.core.model.product.Product;
-import com.google.common.collect.ImmutableList;
 import static org.hamcrest.Matchers.any;
 import org.junit.Test;
 import org.junit.runner.RunWith;
