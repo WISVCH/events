@@ -207,7 +207,7 @@
                     </div>
                     <div class="col">
                         <div class="card mb-4">
-                            <h6 class="card-header">Products</h6>
+                            <h6 class="card-header">Linked products</h6>
                             <div class="card-body">
                                 <a href="#" class="btn btn-primary btn-block mb-4" data-toggle="modal"
                                    data-target="#addProduct">
@@ -229,7 +229,7 @@
                                     </thead>
                                     <tbody id="productsTable">
                                     <tr th:if="${product.products.isEmpty()}" id="noProducts">
-                                        <td colspan="2">No products added to this event.</td>
+                                        <td colspan="2">No linked products.</td>
                                     </tr>
                                     <tr th:each="product : ${product.products}">
                                         <td th:text="${product.title}"></td>

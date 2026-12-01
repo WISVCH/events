@@ -66,8 +66,8 @@
                                th:text="${order.getOwner().getName()}" th:if="${order.getOwner() != null}"></a>
                         </td>
                         <td>
-                            <span th:each="orderProduct : ${order.getOrderProducts()}"
-                                  th:text="${orderProduct.getProduct().getTitle()} + ' (' + ${orderProduct.getAmount()} + 'x), '"></span>
+                            <span th:each="orderProduct, iter : ${order.getOrderProducts()}"
+                                  th:text="${orderProduct.getProduct().getTitle()} + ' (' + ${orderProduct.getAmount()} + 'x)' + (${iter.last} ? '' : ', ')"></span>
                         </td>
                         <td th:text="'€ ' + ${#numbers.formatDecimal(order.getAmount(), 1, 'POINT', 2, 'COMMA')}"></td>
                         <td th:text="${order.getStatus()}"></td>
