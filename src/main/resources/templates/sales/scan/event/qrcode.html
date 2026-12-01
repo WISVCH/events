@@ -153,15 +153,15 @@
                 }).always(function (data, textStatus, xhr) {
                     console.log(data);
                     if (xhr.status === 200) {
-                        $("#successTicket").html(data.object.ticket.productTitle);
-                        $("#successCustomer").html(data.object.ticket.ownerName);
+                        $("#successTicket").text(data.object.ticket.productTitle);
+                        $("#successCustomer").text(data.object.ticket.ownerName);
                         $("#successPage").removeClass("d-none");
                     } else if (xhr.status === 208) {
-                        $("#doubleTicket").html(data.object.ticket.productTitle);
-                        $("#doubleCustomer").html(data.object.ticket.ownerName);
+                        $("#doubleTicket").text(data.object.ticket.productTitle);
+                        $("#doubleCustomer").text(data.object.ticket.ownerName);
                         $("#doublePage").removeClass("d-none");
                     } else {
-                        $("#errorMessage").html(data.responseJSON.message);
+                        $("#errorMessage").text(data.responseJSON.message);
                         $("#errorPage").removeClass("d-none");
                     }
                 });
