@@ -92,7 +92,7 @@ $(document).ready(function () {
     $('#productSellEnd').flatpickr(config);
 
     $('#q').autocomplete({
-        serviceUrl: '/events/api/v1/products/search/unused',
+        serviceUrl: contextPath + 'api/v1/products/search/unused',
         onSelect: function (suggestion) {
             addProductToEvent(suggestion.data, suggestion.value);
             $(this).val('');
@@ -163,7 +163,7 @@ $(document).ready(function () {
             };
 
             $.ajax({
-                url: '/events/api/v1/products',
+                url: contextPath + 'api/v1/products',
                 type: 'POST',
                 headers: {
                     'Content-Type': "application/json"
