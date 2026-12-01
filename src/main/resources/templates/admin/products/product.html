@@ -40,6 +40,9 @@
         <nav th:replace="~{admin/sidebar :: sidebar}"></nav>
 
         <main class="col-sm-9 ml-sm-auto col-md-10 p-5" role="main">
+            <a th:if="${returnToEvent != null}" class="d-inline-block mb-2"
+               th:href="@{/administrator/events/edit/{key}(key=${returnToEvent.getKey()})}"
+               th:text="'← Back to ' + ${returnToEvent.getTitle()}"></a>
             <h1><span th:text="${product.getId() == null} ? 'New product' : 'Edit ' + ${product.getTitle()}">New product</span>
                 <div class="dropdown float-right">
                     <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton"
@@ -61,6 +64,8 @@
             <div th:replace="~{fragments/messages :: messages}"></div>
 
             <form th:action="${product.getId() == null} ? @{/administrator/products/create} : @{/administrator/products/edit/{key}(key=${product.getKey()})}" th:object="${product}" method="POST">
+                <!-- Opened from an event's editor: saving goes back there. -->
+                <input type="hidden" name="returnTo" th:if="${returnToEvent != null}" th:value="${returnToEvent.getKey()}">
                 <input type="hidden" th:field="*{key}" th:value="*{key}">
 
                 <div class="row">
@@ -250,7 +255,7 @@
                 <div class="card mt-3">
                     <div class="card-body">
                         <div class="form-group mb-0">
-                            <input type="submit" class="btn btn-primary" value="Save product">
+                            <input type="submit" class="btn btn-primary" th:value="${returnToEvent != null} ? 'Save and return to event' : 'Save product'" value="Save product">
                         </div>
                     </div>
                 </div>

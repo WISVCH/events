@@ -2,6 +2,7 @@ package ch.wisv.events.admin.controller;
 
 import ch.wisv.events.ControllerTest;
 import ch.wisv.events.EventsApplicationTest;
+import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.product.Product;
 import static org.hamcrest.Matchers.any;
 import org.junit.Test;
@@ -458,6 +459,45 @@ public class DashboardProductControllerTest extends ControllerTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/administrator/products/view/" + product.getKey()))
                 .andExpect(flash().attribute("success", "Product changes have been saved!"));
+    }
+
+    @Test
+    public void testEditFromEventReturnsToTheEvent() throws Exception {
+        Product product = this.createProduct();
+        productRepository.saveAndFlush(product);
+        Event event = this.createEvent();
+
+        mockMvc.perform(get("/administrator/products/edit/" + product.getKey()).param("returnTo", event.getKey()))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("returnToEvent", event));
+
+        mockMvc.perform(post("/administrator/products/edit/" + product.getKey())
+                                .param("title", "Product")
+                                .param("sellStart", "2018-01-02T16:00")
+                                .param("sellEnd", "2018-01-02T17:00")
+                                .param("cost", "1.50")
+                                .param("maxSoldPerCustomer", "1")
+                                .param("returnTo", event.getKey()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/administrator/events/edit/" + event.getKey()))
+                .andExpect(flash().attribute("success", "Ticket \"Product\" has been saved."));
+    }
+
+    @Test
+    public void testEditIgnoresUnknownReturnTo() throws Exception {
+        Product product = this.createProduct();
+        productRepository.saveAndFlush(product);
+
+        // Only an existing event's key is followed, so returnTo can't send people elsewhere.
+        mockMvc.perform(post("/administrator/products/edit/" + product.getKey())
+                                .param("title", "Product")
+                                .param("sellStart", "2018-01-02T16:00")
+                                .param("sellEnd", "2018-01-02T17:00")
+                                .param("cost", "1.50")
+                                .param("maxSoldPerCustomer", "1")
+                                .param("returnTo", "//evil.example"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/administrator/products/view/" + product.getKey()));
     }
 
     @Test

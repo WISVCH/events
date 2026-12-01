@@ -423,3 +423,6 @@ h1 .badge-info, h1 .badge-primary {
 .order-status-paid { background-color: #3d9a3d; }
 .order-status-reservation, .order-status-pending { color: #000; background-color: #FBBB21; }
 .order-status-rejected, .order-status-error { background-color: #ef4545; }
+
+/* Event editor: the save bar stays at the bottom of the screen while scrolling. */
+.save-bar { position: sticky; bottom: 0; z-index: 10; box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.08); }
