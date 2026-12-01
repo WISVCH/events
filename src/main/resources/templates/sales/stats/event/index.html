@@ -100,7 +100,7 @@
                         <tbody>
                         <!--/*@thymesVar id="order" type="ch.wisv.events.core.model.order.Order"*/-->
                         <tr th:each="order : ${orders}" th:attr="data-key=${order.getPublicReference()}">
-                            <td th:text="${#temporals.format(order.getCreatedAt(), 'yyyy-MM-dd')}"></td>
+                            <td class="text-nowrap" th:text="${#fmt.date(order.getCreatedAt())}"></td>
                             <td><samp th:text="${order.getPublicReference().split('-')[0]}"></samp></td>
 
                             <td>
@@ -108,7 +108,11 @@
                                   th:text="${orderProduct.getProduct().getTitle()} + ' (' + ${orderProduct.getAmount()} + 'x)' + (${iter.last} ? '' : ', ')"></span>
                             </td>
                             <td th:text="'€ ' + ${#numbers.formatDecimal(order.getAmount(), 1, 'POINT', 2, 'COMMA')}"></td>
-                            <td th:text="${order.getStatus()}"></td>
+                            <td>
+                                <span class="badge order-status"
+                                      th:classappend="'order-status-' + ${#strings.toLowerCase(order.getStatus().name())}"
+                                      th:text="${order.getStatus().getDisplayName()}"></span>
+                            </td>
                         </tr>
                         </tbody>
                     </table>
