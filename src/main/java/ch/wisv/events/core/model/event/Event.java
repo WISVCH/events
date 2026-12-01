@@ -38,6 +38,7 @@ public class Event {
      * Key of the event, getter only so it can not be changed.
      */
     @NotEmpty
+    @Column(unique = true)
     private String key;
 
     /**

@@ -15,6 +15,8 @@ import java.util.Collections;
 import java.util.Optional;
 import org.junit.After;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import org.junit.Before;
 import org.junit.Test;
@@ -108,6 +110,37 @@ public class EventServiceImplTest extends MockitoTest {
         service.create(this.event);
 
         Mockito.verify(repository, times(1)).saveAndFlush(this.event);
+    }
+
+    @Test
+    public void testCreateGeneratesNewKey() throws EventInvalidException {
+        String submittedKey = this.event.getKey();
+
+        service.create(this.event);
+
+        assertNotNull(this.event.getKey());
+        assertNotEquals(submittedKey, this.event.getKey());
+    }
+
+    @Test
+    public void testCreateTwiceWithSameKeyGivesDistinctKeys() throws EventInvalidException {
+        Event other = new Event(
+                "Test",
+                "test",
+                "test",
+                10,
+                10,
+                "path/to/files",
+                LocalDateTime.now(),
+                LocalDateTime.now().plusHours(1),
+                "Short description"
+        );
+        other.setKey(this.event.getKey());
+
+        service.create(this.event);
+        service.create(other);
+
+        assertNotEquals(this.event.getKey(), other.getKey());
     }
 
     @Test

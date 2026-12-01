@@ -80,11 +80,11 @@
                     </p>
 
                     <p class="mb-2 text-danger" th:if="${chOnly}">
-                        There is a CH only product in the order, so it is only possible to
-                        checkout with a verified email address.
+                        There is a CH only product in the order, so you have to log in with your CH account to
+                        check out.
                     </p>
 
-                    <a th:href="@{'/checkout/' + ${order.getPublicReference()} + '/customer/guest'}"
+                    <a th:unless="${chOnly}" th:href="@{'/checkout/' + ${order.getPublicReference()} + '/customer/guest'}"
                        class="btn btn-block btn-info my-4">
                         Checkout as guest
                     </a>

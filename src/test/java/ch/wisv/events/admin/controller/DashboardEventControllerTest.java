@@ -8,10 +8,15 @@ import ch.wisv.events.utils.LdapGroup;
 import com.google.common.collect.ImmutableList;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.stream.Collectors;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertEquals;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
@@ -259,6 +264,74 @@ public class DashboardEventControllerTest extends ControllerTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/administrator/events"))
                 .andExpect(flash().attribute("success", "Event Events has been created!"));
+    }
+
+    @Test
+    public void testCreatePostIgnoresSubmittedKey() throws Exception {
+        Event existing = this.createEvent();
+
+        this.postCreateForm("Double", existing.getKey());
+
+        List<Event> created = eventRepository.findAll().stream()
+                .filter(event -> event.getTitle().equals("Double"))
+                .collect(Collectors.toList());
+        assertEquals(1, created.size());
+        assertNotEquals(existing.getKey(), created.get(0).getKey());
+        assertEquals(existing, eventService.getByKey(existing.getKey()));
+    }
+
+    @Test
+    public void testCreatePostTwiceWithSameKey() throws Exception {
+        String formKey = new Event().getKey();
+
+        this.postCreateForm("Double", formKey);
+        this.postCreateForm("Double", formKey);
+
+        List<Event> created = eventRepository.findAll().stream()
+                .filter(event -> event.getTitle().equals("Double"))
+                .collect(Collectors.toList());
+        assertEquals(2, created.size());
+        assertNotEquals(created.get(0).getKey(), created.get(1).getKey());
+        assertTrue(created.stream().noneMatch(event -> event.getKey().equals(formKey)));
+
+        for (Event event : created) {
+            mockMvc.perform(get("/administrator/events/view/" + event.getKey()))
+                    .andExpect(status().is2xxSuccessful())
+                    .andExpect(view().name("admin/events/view"))
+                    .andExpect(model().attribute("event", event));
+        }
+    }
+
+    @Test(expected = DataIntegrityViolationException.class)
+    public void testEventKeyIsUnique() {
+        Event existing = this.createEvent();
+
+        Event duplicate = new Event();
+        duplicate.setTitle("Duplicate");
+        duplicate.setShortDescription("Short description");
+        duplicate.setDescription("Description");
+        duplicate.setStart(LocalDateTime.now());
+        duplicate.setEnding(LocalDateTime.now().plusHours(1));
+        duplicate.setTarget(10);
+        duplicate.setKey(existing.getKey());
+
+        eventRepository.saveAndFlush(duplicate);
+    }
+
+    private void postCreateForm(String title, String key) throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.multipart("/administrator/events/create/")
+                                .file(new MockMultipartFile("file", "orig", null, new byte[0]))
+                                .param("key", key)
+                                .param("title", title)
+                                .param("shortDescription", "Short description")
+                                .param("description", "Description")
+                                .param("start", "2018-01-01T10:00")
+                                .param("ending", "2018-01-01T11:00")
+                                .param("target", "100")
+                                .param("maxSold", "100"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/administrator/events"))
+                .andExpect(flash().attribute("success", "Event " + title + " has been created!"));
     }
 
     @Test

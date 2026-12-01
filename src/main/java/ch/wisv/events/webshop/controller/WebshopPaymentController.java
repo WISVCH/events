@@ -27,6 +27,9 @@ public class WebshopPaymentController extends WebshopController {
     /** Error message order not suitable for checkout. */
     private static final String ERROR_ORDER_NOT_SUITABLE_CHECKOUT = "Order is not suitable for checkout!";
 
+    /** Error message when a reservation is requested for an order with products that can not be reserved. */
+    static final String ERROR_ORDER_NOT_RESERVABLE = "This order contains products that can not be reserved.";
+
     /** Attribute to indicate if the order only contains reservable products. */
     private static final String MODEL_ATTR_RESERVABLE = "containsOnlyReservable";
 
@@ -99,6 +102,11 @@ public class WebshopPaymentController extends WebshopController {
     public String paymentReservation(RedirectAttributes redirect, @PathVariable String key) {
         try {
             Order order = this.getOrderAndCheck(key);
+            // The payment page only offers reservation when every product is reservable; enforce that here too, since
+            // a reservation holds stock without payment.
+            if (!orderService.containsOnlyReservable(order)) {
+                throw new OrderInvalidException(ERROR_ORDER_NOT_RESERVABLE);
+            }
             orderService.updateOrderStatus(order, OrderStatus.RESERVATION);
 
             return "redirect:/return/" + order.getPublicReference();

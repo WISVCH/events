@@ -20,6 +20,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -181,6 +182,9 @@ public class EventServiceImpl implements EventService {
     @Override
     public void create(Event event) throws EventInvalidException {
         this.assertIsValidEvent(event);
+        // Never trust a key supplied by the client: the create form posts back the key that was generated when the
+        // form was rendered, so submitting the same form twice would otherwise create two events with the same key.
+        event.setKey(UUID.randomUUID().toString());
         eventRepository.saveAndFlush(event);
         this.updateLinkedProducts(event, event.getProducts(), true);
     }
