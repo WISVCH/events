@@ -1,5 +1,6 @@
 package ch.wisv.events.admin.controller;
 
+import ch.wisv.events.utils.Formats;
 import ch.wisv.events.ControllerTest;
 import ch.wisv.events.EventsApplicationTest;
 import ch.wisv.events.core.model.event.Event;
@@ -69,7 +70,7 @@ public class DashboardEventControllerTest extends ControllerTest {
                 .andExpect(jsonPath("$.data[1].reservedProgress").value(3.0))
                 .andExpect(jsonPath("$.data[1].status").value("NOT_PUBLISHED"))
                 .andExpect(jsonPath("$.data[1].organizedBy").value("Beheer"))
-                .andExpect(jsonPath("$.data[1].start").value(event.getStart().toString()));
+                .andExpect(jsonPath("$.data[1].start").value(Formats.FMT.dateTime(event.getStart())));
     }
 
     @Test

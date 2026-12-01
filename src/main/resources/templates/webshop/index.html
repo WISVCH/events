@@ -72,7 +72,7 @@
 
                                             <div class="col-12">
                                                 <i class="far fa-fw fa-calendar-alt"></i>
-                                                <span th:text="${event.getStart().toLocalDate()} + ' @ ' + ${event.getStart().toLocalTime()}"></span>
+                                                <span th:text="${#fmt.dateTimeRange(event.getStart(), event.getEnding())}"></span>
                                             </div>
                                             <div class="col-12" th:if="${event.getLocation() != ''}">
                                                 <i class="fas fa-map-marker fa-fw"></i>

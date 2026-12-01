@@ -101,13 +101,13 @@
                                 </div>
                                 <div class="form-group col-sm-12">
                                     <label>Created at
-                                        <input type="text" class="form-control" th:value="${order.getCreatedAt()}"
+                                        <input type="text" class="form-control" th:value="${#fmt.timestamp(order.getCreatedAt())}"
                                                readonly>
                                     </label>
                                 </div>
                                 <div class="form-group col-sm-12">
                                     <label>Paid at
-                                        <input type="text" class="form-control" th:value="${order.getPaidAt()}"
+                                        <input type="text" class="form-control" th:value="${#fmt.timestamp(order.getPaidAt())}"
                                                readonly>
                                     </label>
                                 </div>

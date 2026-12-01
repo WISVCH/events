@@ -50,7 +50,7 @@
                      style="max-width: calc(80vw);">
                     <div class="mx-3 mb-1">
                         <i class="far fa-fw fa-calendar-alt"></i>
-                        <span th:text="${event.getStart().toLocalDate()} + ' @ ' + ${event.getStart().toLocalTime()}"></span>
+                        <span th:text="${#fmt.dateTimeRange(event.getStart(), event.getEnding())}"></span>
                     </div>
                     <div class="mx-3 mb-1" th:if="${event.getLocation() != ''}">
                         <i class="fas fa-map-marker fa-fw"></i>

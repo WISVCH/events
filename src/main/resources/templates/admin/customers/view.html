@@ -76,7 +76,7 @@
                                 <div class="form-group col-sm-12">
                                     <label>Created at
                                         <input type="text" class="form-control"
-                                               th:value="${customer.getCreatedAt().toString()}"
+                                               th:value="${#fmt.timestamp(customer.getCreatedAt())}"
                                                readonly>
                                     </label>
                                 </div>
