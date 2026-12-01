@@ -14,7 +14,9 @@ import ch.wisv.events.core.service.order.OrderService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,6 +35,13 @@ public class WebshopCustomerController extends WebshopController {
 
     /** Redirect to the customer create page. */
     private static final String REDIRECT_CHECKOUT_CUSTOMER_GUEST = "redirect:/checkout/%s/customer/guest";
+
+    /** Redirect to the customer options page (log in or continue as guest). */
+    private static final String REDIRECT_CHECKOUT_CUSTOMER = "redirect:/checkout/%s/customer";
+
+    /** Error message when guest checkout is attempted for an order with CH only products. */
+    static final String ERROR_CH_ONLY_REQUIRES_LOGIN =
+            "This order contains CH only products, please log in with your CH account to continue.";
 
     /** CustomerService. */
     private final CustomerService customerService;
@@ -55,6 +64,17 @@ public class WebshopCustomerController extends WebshopController {
         super(orderService, authenticationService);
         this.customerService = customerService;
         this.authenticationService = authenticationService;
+    }
+
+    /**
+     * The guest form binds onto a Customer entity: only accept the fields the form shows. Anything else (e.g.
+     * verifiedChMember, ldapGroups, sub, id) must never be set by the client.
+     *
+     * @param binder binder for the "customer" model attribute
+     */
+    @InitBinder("customer")
+    public void initCustomerBinder(WebDataBinder binder) {
+        binder.setAllowedFields("name", "email");
     }
 
     /**
@@ -131,6 +151,12 @@ public class WebshopCustomerController extends WebshopController {
                 return this.orderCheck(order);
             }
 
+            if (orderService.containsChOnlyProduct(order)) {
+                redirect.addFlashAttribute(MODEL_ATTR_ERROR, ERROR_CH_ONLY_REQUIRES_LOGIN);
+
+                return String.format(REDIRECT_CHECKOUT_CUSTOMER, order.getPublicReference());
+            }
+
             model.addAttribute(MODEL_ATTR_CUSTOMER, authenticationService.getCurrentCustomer());
             model.addAttribute(MODEL_ATTR_ORDER, order);
 
@@ -159,11 +185,15 @@ public class WebshopCustomerController extends WebshopController {
                 return this.orderCheck(order);
             }
 
-            Customer orderCustomer = this.getOrCreateCustomer(customer);
-            if (orderService.containsChOnlyProduct(order) && !orderCustomer.isVerifiedChMember()) {
-                throw new CustomerInvalidException("Customer has not been verified as CH member");
+            // Guest checkout does not prove who someone is: anyone can type a member's e-mail address. CH only
+            // products therefore require logging in with CH Connect.
+            if (orderService.containsChOnlyProduct(order)) {
+                redirect.addFlashAttribute(MODEL_ATTR_ERROR, ERROR_CH_ONLY_REQUIRES_LOGIN);
+
+                return String.format(REDIRECT_CHECKOUT_CUSTOMER, order.getPublicReference());
             }
 
+            Customer orderCustomer = this.getOrCreateCustomer(customer);
             orderService.addCustomerToOrder(order, orderCustomer);
 
             return String.format(REDIRECT_CHECKOUT_PAYMENT, order.getPublicReference());
