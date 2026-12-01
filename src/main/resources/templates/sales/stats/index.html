@@ -26,12 +26,13 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
     <link th:href="@{/css/dashboard.css}" rel="stylesheet">
     <link th:href="@{/css/wisvch-dashboard.css}" rel="stylesheet">
+    <link th:href="@{/css/wisvch-sales.css}" rel="stylesheet">
 
     <link rel="stylesheet" th:href="@{/webjars/font-awesome/css/all.min.css}">
 </head>
 
 <body>
-<nav th:replace="~{fragments/header :: header}"></nav>
+<nav th:replace="~{sales/fragments/header :: header}"></nav>
 <div class="container-fluid">
     <div class="row">
         <main class="col-12 ml-auto p-5" role="main">
@@ -42,13 +43,9 @@
                     <h3 class="text-center text-uppercase">Select an event</h3>
                 </div>
             </div>
-            <div class="row mb-4" th:each=" event : ${events}">
+            <div class="row mb-4">
                 <div class="col">
-                    <a th:href="@{'/sales/stats/event/' + ${event.getKey()}}"
-                       class="btn btn-lg btn-block btn-secondary">
-                        <span th:text="${event.getTitle()}"></span>
-                        <i class="fa fa-arrow-right fa-fw" aria-hidden="true"></i>
-                    </a>
+                    <div th:replace="~{sales/fragments/eventPicker :: picker(${events}, '/sales/stats/event/', '')}"></div>
                 </div>
             </div>
         </main>
