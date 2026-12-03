@@ -14,6 +14,7 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasProperty;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -142,5 +143,29 @@ public class WebshopIndexControllerTest extends ControllerTest {
                 .andExpect(model().attribute("events", hasSize(1)))
                 .andExpect(model().attribute("events", hasItem(hasProperty("key", is(event.getKey())))))
                 .andExpect(content().string(containsString("Sold out")));
+    }
+
+    @Test
+    public void testEventPageShowsSafeDescription() throws Exception {
+        Event event = new Event(
+                "Golf",
+                "<p><strong>Ready to golf?</strong></p><script>alert('x')</script><p onclick=\"alert('y')\">Bring a coat</p>",
+                "location",
+                10,
+                10,
+                "",
+                LocalDateTime.now().plusDays(1),
+                LocalDateTime.now().plusDays(2),
+                "short description"
+        );
+        event.setPublished(EventStatus.PUBLISHED);
+        eventRepository.saveAndFlush(event);
+
+        mockMvc.perform(get("/" + event.getKey()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("webshop/event"))
+                .andExpect(content().string(containsString("<strong>Ready to golf?</strong>")))
+                .andExpect(content().string(containsString("Bring a coat")))
+                .andExpect(content().string(not(containsString("alert("))));
     }
 }

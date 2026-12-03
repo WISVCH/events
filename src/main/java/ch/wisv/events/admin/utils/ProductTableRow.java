@@ -14,7 +14,7 @@ import java.util.Locale;
  * @param cost          price as printed before, e.g. "€ 1.234,50"
  * @param totalSold     sold count of the shared stock pool
  * @param reserved      reserved count
- * @param maxSold       maximum of the shared stock pool as printed before ("null" when unlimited)
+ * @param maxSold       maximum of the shared stock pool ("No limit" when unlimited)
  * @param progress      totalSold / maxSold in percent (100 when unlimited, may exceed 100)
  * @param progressLabel progress as printed before, e.g. "42.5%"
  */
@@ -45,7 +45,7 @@ public record ProductTableRow(
                 "€ " + (row.cost() == null ? "" : COST_FORMAT.get().format(row.cost())),
                 row.totalSold(),
                 row.reserved(),
-                String.valueOf(row.maxSold()),
+                row.maxSold() == null ? "No limit" : String.valueOf(row.maxSold()),
                 progress,
                 progress + "%"
         );

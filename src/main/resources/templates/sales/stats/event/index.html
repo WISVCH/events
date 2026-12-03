@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -46,15 +46,13 @@
                         <h6 class="card-header">Total number of tickets sold:</h6>
                         <div class="card-body text-primary">
                             <h4 class="card-title">
-                                <small>no.</small>
                                 [[${ticketsSold}]]
-                                /
-                                [[${event.getMaxSold()}]]
+                                <small th:if="${event.getMaxSold() != null}" th:text="'of ' + ${event.getMaxSold()}"></small>
                             </h4>
-                            <small th:text="'target: ' + ${event.getTarget()}"/>
+                            <small th:text="'Expected attendance: ' + ${event.getTarget()}"/>
                             <div class="progress mb-2">
                                 <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"
-                                     th:style="'width: ' + (${ticketsSold * 1.0}/${ event.getMaxSold() < 1.0 ? 1.0 : event.getMaxSold()}) * 100.0 + '%'">
+                                     th:style="'width: ' + ${ticketsSold * 100.0 / (event.getMaxSold() != null && event.getMaxSold() > 0 ? event.getMaxSold() : (event.getTarget() > 0 ? event.getTarget() : 1))} + '%'">
                                 </div>
                             </div>
                         </div>
@@ -65,7 +63,7 @@
                         <h6 class="card-header">Amount of money earned:</h6>
                         <div class="card-body text-primary">
                             <h4 class="card-title">
-                                € [[${moneyEarned}]]
+                                [[${#fmt.money(moneyEarned)}]]
                             </h4>
                         </div>
                     </div>
@@ -106,8 +104,8 @@
                             <td><samp th:text="${order.getPublicReference().split('-')[0]}"></samp></td>
 
                             <td>
-                            <span th:each="orderProduct : ${order.getOrderProducts()}"
-                                  th:text="${orderProduct.getProduct().getTitle()} + ' (' + ${orderProduct.getAmount()} + 'x), '"></span>
+                            <span th:each="orderProduct, iter : ${order.getOrderProducts()}"
+                                  th:text="${orderProduct.getProduct().getTitle()} + ' (' + ${orderProduct.getAmount()} + 'x)' + (${iter.last} ? '' : ', ')"></span>
                             </td>
                             <td th:text="'€ ' + ${#numbers.formatDecimal(order.getAmount(), 1, 'POINT', 2, 'COMMA')}"></td>
                             <td th:text="${order.getStatus()}"></td>

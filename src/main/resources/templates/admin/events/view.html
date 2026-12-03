@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -28,9 +28,6 @@
     <link th:href="@{/css/wisvch-dashboard.css}" rel="stylesheet">
 
     <link rel="stylesheet" th:href="@{/webjars/font-awesome/css/all.min.css}">
-    <link rel="stylesheet" th:href="@{/webjars/trumbowyg/dist/ui/trumbowyg.min.css}">
-    <link rel="stylesheet" th:href="@{/webjars/trumbowyg/dist/plugins/table/ui/trumbowyg.table.min.css}">
-    <link th:href="@{/css/wisvch-trumbowyg.css}" rel="stylesheet">
 </head>
 
 <body>
@@ -58,23 +55,19 @@
                             <div class="row form">
                                 <div class="form-group col-12">
                                     <label>Short description
-                                        <input type="text" class="form-control"
+                                        <input type="text" class="form-control-plaintext"
                                                th:value="${event.getShortDescription()}"
                                                readonly>
                                     </label>
                                 </div>
                                 <div class="form-group col-12">
-                                    <label>Description
-                                        <textarea type="text" class="form-control" rows="5" style="height: 150px; display: none;"
-                                                  id="description_textarea"
-                                                  th:text="${event.getDescription()}"
-                                                  readonly></textarea>
-                                    </label>
-                                    <div id="description_trumbowyg"></div>
+                                    <label>Description</label>
+                                    <!-- Cleaned by HtmlSanitizer in the controller, shown as members see it. -->
+                                    <div class="border-left pl-3" th:utext="${eventDescription}"></div>
                                 </div>
                                 <div class="form-group col-12">
                                     <label>External Product URL
-                                        <input type="text" class="form-control"
+                                        <input type="text" class="form-control-plaintext"
                                                th:value="${event.getExternalProductUrl()}"
                                                readonly>
                                     </label>
@@ -88,15 +81,15 @@
                                     <div class="row">
                                         <div class="form-group col-6">
                                             <label>Starting time
-                                                <input type="text" class="form-control"
-                                                       th:value="${event.getStart().toString()}"
+                                                <input type="text" class="form-control-plaintext"
+                                                       th:value="${#fmt.dateTime(event.getStart())}"
                                                        readonly>
                                             </label>
                                         </div>
                                         <div class="form-group col-6">
                                             <label>Ending time
-                                                <input type="text" class="form-control"
-                                                       th:value="${event.getEnding().toString()}"
+                                                <input type="text" class="form-control-plaintext"
+                                                       th:value="${#fmt.dateTime(event.getEnding())}"
                                                        readonly>
                                             </label>
                                         </div>
@@ -104,7 +97,7 @@
                                 </div>
                                 <div class="form-group col-12">
                                     <label>Location
-                                        <input type="text" class="form-control"
+                                        <input type="text" class="form-control-plaintext"
                                                th:value="${event.getLocation()}"
                                                readonly>
                                     </label>
@@ -112,15 +105,15 @@
                                 <div class="col-12">
                                     <div class="row">
                                         <div class="form-group col-6">
-                                            <label>Target
-                                                <input type="number" class="form-control" min="0"
+                                            <label>Expected attendance
+                                                <input type="number" class="form-control-plaintext" min="0"
                                                        th:value="${event.getTarget()}"
                                                        readonly>
                                             </label>
                                         </div>
                                         <div class="form-group col-6">
-                                            <label>Limit
-                                                <input type="number" class="form-control"
+                                            <label>Maximum tickets
+                                                <input type="number" class="form-control-plaintext"
                                                        th:value="${event.getMaxSold()}"
                                                        readonly>
                                             </label>
@@ -138,14 +131,14 @@
                             <div class="row form">
                                 <div class="form-group col-12">
                                     <label>Status
-                                        <input type="text" class="form-control"
+                                        <input type="text" class="form-control-plaintext"
                                                th:value="${event.getPublished().getDisplayName()}"
                                                readonly>
                                     </label>
                                 </div>
                                 <div class="form-group col-12">
                                     <label>Organized by
-                                        <input type="text" class="form-control"
+                                        <input type="text" class="form-control-plaintext"
                                                th:value="${event.getOrganizedBy().getName()}"
                                                readonly>
                                     </label>
@@ -211,25 +204,5 @@
 <script src="https://cdn.jsdelivr.net/npm/devbridge-autocomplete@2.0.4/dist/jquery.autocomplete.min.js" integrity="sha384-uYmw6JhGLos1Jn0g0mdLGO7Z8VA1ILhRMtLEh0pHOFvwISqTG5myjCGqH+NwQZMx" crossorigin="anonymous"></script>
 <script th:src="@{/webjars/bootstrap/dist/js/bootstrap.min.js}"></script>
 <script th:src="@{/webjars/flatpickr/dist/flatpickr.min.js}"></script>
-<script th:src="@{/webjars/trumbowyg/dist/trumbowyg.min.js}"></script>
-<script th:src="@{/webjars/trumbowyg/dist/plugins/cleanpaste/trumbowyg.cleanpaste.min.js}"></script>
-<script th:src="@{/webjars/trumbowyg/dist/plugins/table/trumbowyg.table.min.js}"></script>
 <script th:src="@{/js/events/script.min.js}"></script>
-<script>
-    const description_textarea = $('#description_textarea')
-    const description_trumbowyg = $('#description_trumbowyg')
-    description_trumbowyg.trumbowyg({
-        btns: [
-            ['viewHTML'],
-            ['formatting'],
-            ['strong', 'em', 'del'],
-            ['link'],
-            ['unorderedList', 'orderedList'],
-            ['table'],
-            ['fullscreen']
-        ],
-    });
-    description_trumbowyg.trumbowyg('html', description_textarea.val());
-    description_trumbowyg.trumbowyg('disable');
-</script>
 </body>

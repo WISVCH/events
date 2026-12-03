@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -40,7 +40,7 @@
         <nav th:replace="~{admin/sidebar :: sidebar}"></nav>
 
         <main class="col-sm-9 ml-sm-auto col-md-10 p-5" role="main">
-            <h1>Create/update product
+            <h1><span th:text="${product.getId() == null} ? 'New product' : 'Edit ' + ${product.getTitle()}">New product</span>
                 <div class="dropdown float-right">
                     <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton"
                             data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -161,10 +161,12 @@
                                         </div>
                                         <div class="row" id="productAvailability">
                                             <div class="form-group col-6">
-                                                <label>Available
+                                                <label>Maximum sold
                                                     <input type="number" class="form-control" th:field="*{maxSold}"
                                                            th:value="${product.getMaxSold()}" th:disabled="${product.parentProduct != null}">
                                                 </label>
+                                                <small class="form-text text-muted" th:if="${product.parentProduct == null}">Leave blank for no limit.</small>
+                                                <small class="form-text text-muted" th:if="${product.parentProduct != null}">Shares the stock of its parent product.</small>
                                             </div>
                                             <div class="form-group col-6">
                                                 <label>Max sold per customer*
@@ -205,9 +207,9 @@
                     </div>
                     <div class="col">
                         <div class="card mb-4">
-                            <h6 class="card-header">Products</h6>
+                            <h6 class="card-header">Linked products</h6>
                             <div class="card-body">
-                                <a href="#" class="btn btn-danger btn-block mb-4" data-toggle="modal"
+                                <a href="#" class="btn btn-primary btn-block mb-4" data-toggle="modal"
                                    data-target="#addProduct">
                                     Add product
                                 </a>
@@ -227,7 +229,7 @@
                                     </thead>
                                     <tbody id="productsTable">
                                     <tr th:if="${product.products.isEmpty()}" id="noProducts">
-                                        <td colspan="2">No products added to this event.</td>
+                                        <td colspan="2">No linked products.</td>
                                     </tr>
                                     <tr th:each="product : ${product.products}">
                                         <td th:text="${product.title}"></td>
@@ -248,7 +250,7 @@
                 <div class="card mt-3">
                     <div class="card-body">
                         <div class="form-group mb-0">
-                            <input type="submit" class="btn btn-danger" value="Save product">
+                            <input type="submit" class="btn btn-primary" value="Save product">
                         </div>
                     </div>
                 </div>

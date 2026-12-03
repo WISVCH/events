@@ -6,6 +6,7 @@ import ch.wisv.events.core.model.order.OrderProductDto;
 import ch.wisv.events.core.service.auth.AuthenticationService;
 import ch.wisv.events.core.service.event.EventService;
 import ch.wisv.events.core.service.order.OrderService;
+import ch.wisv.events.utils.HtmlSanitizer;
 import ch.wisv.events.webshop.service.WebshopService;
 import java.util.List;
 
@@ -41,6 +42,9 @@ public class WebshopIndexController extends WebshopController {
     /** WebshopService. */
     private final WebshopService webshopService;
 
+    /** Cleans the event description HTML for display. */
+    private final HtmlSanitizer htmlSanitizer;
+
     /**
      * Link to General Terms and Conditions
      */
@@ -67,11 +71,13 @@ public class WebshopIndexController extends WebshopController {
             EventService eventService,
             WebshopService webshopService,
             OrderService orderService,
-            AuthenticationService authenticationService
+            AuthenticationService authenticationService,
+            HtmlSanitizer htmlSanitizer
     ) {
         super(orderService, authenticationService);
         this.eventService = eventService;
         this.webshopService = webshopService;
+        this.htmlSanitizer = htmlSanitizer;
     }
 
     /**
@@ -105,7 +111,9 @@ public class WebshopIndexController extends WebshopController {
     public String index(Model model, @PathVariable String key) {
         try {
             model.addAttribute(MODEL_ATTR_CUSTOMER, authenticationService.getCurrentCustomer());
-            model.addAttribute(MODEL_ATTR_EVENT, webshopService.filterEventProductNotSalable(eventService.getByKey(key)));
+            Event event = webshopService.filterEventProductNotSalable(eventService.getByKey(key));
+            model.addAttribute(MODEL_ATTR_EVENT, event);
+            model.addAttribute("eventDescription", htmlSanitizer.safe(event.getDescription()));
             model.addAttribute(MODEL_ATTR_ORDER_PRODUCT, new OrderProductDto());
             model.addAttribute(MODEL_ATTR_ADMINISTRATION_COSTS, administrationCosts);
 

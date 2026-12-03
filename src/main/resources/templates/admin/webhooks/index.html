@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -40,7 +40,7 @@
 
         <main class="col-sm-9 ml-sm-auto col-md-10 p-5" role="main">
             <h1>Webhooks
-                <a class="badge badge-danger" th:href="@{/administrator/webhooks/create}">
+                <a class="badge badge-primary" th:href="@{/administrator/webhooks/create}">
                     <i class="fa fa-plus" aria-hidden="true"></i> New
                 </a>
             </h1>
@@ -63,13 +63,13 @@
                         <td th:text="${webhook.getLdapGroup()}"></td>
                         <td>
                             <div class="btn-group" role="group" aria-label="...">
-                                <a th:href="@{'/administrator/webhooks/edit/' + ${webhook.getKey()}}" class="btn btn-sm btn-info">
+                                <a th:href="@{'/administrator/webhooks/edit/' + ${webhook.getKey()}}" class="btn btn-sm btn-info" title="Edit" aria-label="Edit">
                                     <i class="fas fa-fw fa-edit"></i>
                                 </a>
                                 <a th:href="@{'/administrator/webhooks/delete/' + ${webhook.getKey()}}"
                                    th:data-confirm-delete="|Are you sure you want to delete  ${webhook.getPayloadUrl()} ?|"
                                    onclick="if (!confirm(this.getAttribute('data-confirm-delete'))) return false"
-                                   class="btn btn-sm btn-danger">
+                                   class="btn btn-sm btn-danger ml-2" title="Delete" aria-label="Delete">
                                     <i class="far fa-fw fa-trash-alt"></i>
                                 </a>
                             </div>

@@ -83,7 +83,7 @@ public class DashboardProductControllerTest extends ControllerTest {
                 .andExpect(jsonPath("$.data[1].progress").value(150.0))
                 .andExpect(jsonPath("$.data[2].title").value("Unlimited"))
                 .andExpect(jsonPath("$.data[2].cost").value("€ 1.234,50"))
-                .andExpect(jsonPath("$.data[2].maxSold").value("null"))
+                .andExpect(jsonPath("$.data[2].maxSold").value("No limit"))
                 .andExpect(jsonPath("$.data[2].progress").value(100.0))
                 .andExpect(jsonPath("$.data[2].progressLabel").value("100.0%"));
     }

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -40,7 +40,7 @@
 
         <main class="col-sm-9 ml-sm-auto col-md-10 p-5" role="main">
             <h1>Products
-                <a class="badge badge-danger" th:href="@{/administrator/products/create}">
+                <a class="badge badge-primary" th:href="@{/administrator/products/create}">
                     <i class="fa fa-plus" aria-hidden="true"></i> New
                 </a>
             </h1>
@@ -53,7 +53,7 @@
                     <tr>
                         <th>Title</th>
                         <th>Cost</th>
-                        <th>Sold/Available</th>
+                        <th>Sold / maximum</th>
                         <th>Progress max sold</th>
                         <th>Actions</th>
                     </tr>
@@ -85,7 +85,7 @@
         function stockBadges(row) {
             return '<span class="badge badge-success">' + escapeHtml('Sold: ' + row.totalSold) + '</span>\n' +
                 '<span class="badge badge-warning">' + escapeHtml('Reserved: ' + row.reserved) + '</span>\n' +
-                '<span class="badge badge-info">' + escapeHtml('Available: ' + row.maxSold) + '</span>';
+                '<span class="badge badge-info">' + escapeHtml('Maximum: ' + row.maxSold) + '</span>';
         }
 
         function progressBar(row) {
@@ -98,13 +98,15 @@
 
         function actionButtons(row) {
             var key = encodeURIComponent(row.key);
-            return '<div class="btn-group" role="group" aria-label="...">' +
-                '<a href="' + productsUrl + 'edit/' + key + '" class="btn btn-sm btn-info"><i class="fas fa-fw fa-edit"></i></a>' +
-                '<a href="' + productsUrl + 'overview/' + key + '" class="btn btn-sm btn-success"><i class="fas fa-fw fa-ticket-alt"></i></a>' +
+            return '<div class="text-nowrap">' +
+                '<div class="btn-group" role="group" aria-label="Actions">' +
+                '<a href="' + productsUrl + 'edit/' + key + '" class="btn btn-sm btn-info" title="Edit" aria-label="Edit"><i class="fas fa-fw fa-edit"></i></a>' +
+                '<a href="' + productsUrl + 'overview/' + key + '" class="btn btn-sm btn-success" title="Tickets" aria-label="Tickets"><i class="fas fa-fw fa-ticket-alt"></i></a>' +
+                '</div>' +
                 '<a href="' + productsUrl + 'delete/' + key + '" ' +
                 'data-confirm-delete="' + escapeHtml('Are you sure you want to delete  ' + row.title + ' ?') + '" ' +
                 'onclick="if (!confirm(this.getAttribute(\'data-confirm-delete\'))) return false" ' +
-                'class="btn btn-sm btn-danger"><i class="far fa-fw fa-trash-alt"></i></a>' +
+                'class="btn btn-sm btn-danger ml-2" title="Delete" aria-label="Delete"><i class="far fa-fw fa-trash-alt"></i></a>' +
                 '</div>';
         }
 
