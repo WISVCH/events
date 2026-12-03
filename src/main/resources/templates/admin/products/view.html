@@ -68,14 +68,14 @@
                                         <div class="form-group col-6">
                                             <label>Starting time
                                                 <input type="text" class="form-control-plaintext"
-                                                       th:value="${product.getSellStart()}"
+                                                       th:value="${#fmt.dateTime(product.getSellStart())}"
                                                        readonly>
                                             </label>
                                         </div>
                                         <div class="form-group col-6">
                                             <label>Ending time
                                                 <input type="text" class="form-control-plaintext"
-                                                       th:value="${product.getSellEnd()}"
+                                                       th:value="${#fmt.dateTime(product.getSellEnd())}"
                                                        readonly>
                                             </label>
                                         </div>

@@ -54,10 +54,10 @@
             <div th:replace="~{fragments/messages :: messages}"></div>
 
             <!-- By the date of the product's event, like the events overview. Products without an event are under All. -->
-            <div class="btn-group mb-3" role="group" aria-label="Which products to show" id="periodFilter">
-                <button type="button" class="btn btn-primary" data-period="upcoming" aria-pressed="true">Upcoming</button>
-                <button type="button" class="btn btn-secondary" data-period="past" aria-pressed="false">Past</button>
-                <button type="button" class="btn btn-secondary" data-period="all" aria-pressed="false">All</button>
+            <div class="btn-group period-filter mb-3" role="group" aria-label="Which products to show" id="periodFilter">
+                <button type="button" class="btn active" data-period="upcoming" aria-pressed="true">Upcoming</button>
+                <button type="button" class="btn" data-period="past" aria-pressed="false">Past</button>
+                <button type="button" class="btn" data-period="all" aria-pressed="false">All</button>
             </div>
 
             <div class="table-responsive">
@@ -147,8 +147,7 @@
         function showPeriodButtons() {
             $('#periodFilter button').each(function () {
                 var active = $(this).data('period') === period;
-                $(this).toggleClass('btn-primary', active).toggleClass('btn-secondary', !active)
-                    .attr('aria-pressed', active ? 'true' : 'false');
+                $(this).toggleClass('active', active).attr('aria-pressed', active ? 'true' : 'false');
             });
         }
         showPeriodButtons();

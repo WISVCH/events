@@ -426,3 +426,22 @@ h1 .badge-info, h1 .badge-primary {
 
 /* Event editor: the save bar stays at the bottom of the screen while scrolling. */
 .save-bar { position: sticky; bottom: 0; z-index: 10; box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.08); }
+
+/* Upcoming / Past / All switch above the events and products overviews: the chosen option is navy, the others
+   outlined, so the switch reads as one control and doesn't compete with the page's main buttons. The theme gives
+   every focused or hovered button a white background with !important, so these rules need it too. */
+.period-filter .btn,
+.period-filter .btn:hover,
+.period-filter .btn:focus {
+    background-color: #ffffff !important;
+    border-color: #1e274a !important;
+    color: #1e274a !important;
+    box-shadow: none !important;
+}
+.period-filter .btn:hover { background-color: #e7ebf1 !important; }
+.period-filter .btn.active,
+.period-filter .btn.active:hover,
+.period-filter .btn.active:focus {
+    background-color: #1e274a !important;
+    color: #ffffff !important;
+}
