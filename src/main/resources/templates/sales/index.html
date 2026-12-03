@@ -43,12 +43,6 @@
                 </div>
                 <div class="col-12">
                     <div class="row justify-content-between">
-                        <div class="col-4 text-center" sec:authorize="hasRole('ADMIN')">
-                            <a th:href="@{/sales/sell}">
-                                <i class="fa fa-ticket-alt fa-fw fa-4x"></i>
-                                <p>Sell tickets</p>
-                            </a>
-                        </div>
                         <div class="col-4 text-center">
                             <a th:href="@{/sales/stats}">
                                 <i class="fas fa-coins fa-fw fa-4x"></i>
@@ -78,5 +72,4 @@
 <script th:src="@{/webjars/popper.js/dist/umd/popper.min.js}"></script>
 <script th:src="@{/webjars/bootstrap/dist/js/bootstrap.min.js}"></script>
 <script th:src="@{/js/js.storage.min.js}"></script>
-<script th:src="@{/js/sales/script.min.js}"></script>
 </body>
