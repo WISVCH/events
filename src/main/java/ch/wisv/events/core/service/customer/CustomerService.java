@@ -85,17 +85,6 @@ public interface CustomerService {
     Customer getByEmail(String email) throws CustomerNotFoundException;
 
     /**
-     * Get a customer by rfidToken.
-     *
-     * @param query of type String
-     *
-     * @return Customer
-     *
-     * @throws CustomerNotFoundException when Customer is not found
-     */
-    Customer getByRfidToken(String query) throws CustomerNotFoundException;
-
-    /**
      * Add a new customer.
      *
      * @param customer customer model

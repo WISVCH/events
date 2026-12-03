@@ -4,7 +4,6 @@ import ch.wisv.events.core.model.customer.Customer;
 import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.event.EventStatus;
 import ch.wisv.events.core.model.order.Order;
-import ch.wisv.events.core.model.product.Product;
 import ch.wisv.events.core.repository.EventRepository;
 import ch.wisv.events.core.service.order.OrderService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,7 +16,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * SalesServiceImpl class.
@@ -72,20 +70,6 @@ public class SalesServiceImpl implements SalesService {
                 SALES_VISIBLE_STATUSES,
                 customer.getLdapGroups()
         );
-    }
-
-    /**
-     * Get all Product which can be sold by the current user.
-     *
-     * @return List of Products
-     */
-    @Override
-    public List<Product> getAllGrantedProductByCustomer(Customer customer) {
-        List<Event> events = this.getAllGrantedEventByCustomer(customer);
-
-        return events.stream().flatMap(event -> event.getProducts().stream())
-            .filter(product -> LocalDateTime.now().isAfter(product.getSellStart()) && LocalDateTime.now().isBefore(product.getSellEnd()))
-            .collect(Collectors.toList());
     }
 
     /**

@@ -120,28 +120,6 @@ public class CustomerServiceTest extends MockitoTest {
     }
 
     /**
-     * Test get by key method
-     */
-    @Test
-    public void testGetByRFIDToken() throws Exception {
-        when(repository.findByRfidToken(this.customer.getRfidToken())).thenReturn(Optional.of(this.customer));
-
-        assertEquals(this.customer, customerService.getByRfidToken(this.customer.getRfidToken()));
-    }
-
-    /**
-     * Test get by key not found
-     */
-    @Test
-    public void testGetByRFIDTokenNotFound() throws Exception {
-        thrown.expect(CustomerNotFoundException.class);
-        thrown.expectMessage("Customer with rfid token 123 not found!");
-        when(repository.findByRfidToken(anyString())).thenReturn(Optional.empty());
-
-        customerService.getByRfidToken("123");
-    }
-
-    /**
      * Test create method and verify that saveAndFlush is called once
      */
     @Test
