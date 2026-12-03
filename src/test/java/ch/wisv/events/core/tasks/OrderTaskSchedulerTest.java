@@ -9,7 +9,10 @@ import java.time.LocalDateTime;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
+import static org.junit.Assert.assertFalse;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -70,20 +73,23 @@ public class OrderTaskSchedulerTest extends MockitoTest {
     @Test
     public void testCleanUpTask() {
         Order order1 = new Order();
-        order1.setStatus(OrderStatus.ANONYMOUS);
-        order1.setCreatedAt(LocalDateTime.now().minusMinutes(61));
-
         Order order2 = new Order();
-        order2.setStatus(OrderStatus.ANONYMOUS);
-        order2.setCreatedAt(LocalDateTime.now());
 
-        when(orderService.getAllOrders()).thenReturn(ImmutableList.of(order1, order2));
+        when(orderService.getAllUnfinishedCreatedBefore(any(LocalDateTime.class))).thenReturn(ImmutableList.of(order1, order2));
         doNothing().when(orderService).delete(order1);
         doNothing().when(orderService).delete(order2);
 
+        LocalDateTime earliest = LocalDateTime.now().minusMinutes(60);
         orderTaskScheduler.cleanUpTask();
+        LocalDateTime latest = LocalDateTime.now().minusMinutes(60);
+
+        // Only orders created more than an hour ago are cleaned up.
+        ArgumentCaptor<LocalDateTime> createdBefore = ArgumentCaptor.forClass(LocalDateTime.class);
+        verify(orderService).getAllUnfinishedCreatedBefore(createdBefore.capture());
+        assertFalse(createdBefore.getValue().isBefore(earliest));
+        assertFalse(createdBefore.getValue().isAfter(latest));
 
         verify(orderService, times(1)).delete(order1);
-        verify(orderService, times(0)).delete(order2);
+        verify(orderService, times(1)).delete(order2);
     }
 }

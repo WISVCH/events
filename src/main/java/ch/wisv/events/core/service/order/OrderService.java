@@ -11,6 +11,7 @@ import ch.wisv.events.core.model.order.OrderProductDto;
 import ch.wisv.events.core.model.order.OrderStatus;
 import ch.wisv.events.core.model.product.Product;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -81,11 +82,13 @@ public interface OrderService {
     List<Order> getAllByOwner(Customer owner);
 
     /**
-     * Method getAllOrders returns the allOrders of this OrderService object.
+     * Get all Orders that were never completed (status ANONYMOUS or ASSIGNED) and were created before a moment.
+     *
+     * @param createdBefore of type LocalDateTime
      *
      * @return List of Orders
      */
-    List<Order> getAllOrders();
+    List<Order> getAllUnfinishedCreatedBefore(LocalDateTime createdBefore);
 
     /**
      * One page of order summaries for the admin overview, without loading Order entities.
