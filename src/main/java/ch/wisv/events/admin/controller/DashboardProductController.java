@@ -10,10 +10,12 @@ import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.product.Product;
 import ch.wisv.events.core.model.product.ProductOverviewRow;
 import ch.wisv.events.core.model.webhook.WebhookTrigger;
+import ch.wisv.events.core.repository.EventOverviewPeriod;
 import ch.wisv.events.core.service.event.EventService;
 import ch.wisv.events.core.service.product.ProductService;
 import ch.wisv.events.core.service.ticket.TicketService;
 import ch.wisv.events.core.webhook.WebhookPublisher;
+import java.time.LocalDateTime;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -101,8 +103,10 @@ public class DashboardProductController extends DashboardController {
      * @param start       offset of the first row
      * @param length      page size, 1..DataTablesPaging.MAX_PAGE_SIZE (anything else is rejected with 400)
      * @param search      search box value, words that must all occur in the title
-     * @param orderColumn index of the column to sort on: 1 = cost, anything else = title
+     * @param orderColumn index of the column to sort on: 1 = event start, 2 = cost, anything else = title
      * @param orderDir    "asc" or "desc"
+     * @param period      "upcoming" or "past" (by the end of the product's event), or "all" (the default; also for
+     *                    unknown values)
      *
      * @return DataTables response with the requested page
      */
@@ -114,17 +118,26 @@ public class DashboardProductController extends DashboardController {
             @RequestParam(defaultValue = "50") int length,
             @RequestParam(name = "search[value]", required = false) String search,
             @RequestParam(name = "order[0][column]", defaultValue = "0") int orderColumn,
-            @RequestParam(name = "order[0][dir]", defaultValue = "asc") String orderDir
+            @RequestParam(name = "order[0][dir]", defaultValue = "asc") String orderDir,
+            @RequestParam(required = false) String period
     ) {
-        String sortProperty = orderColumn == 1 ? "cost" : "title";
+        String sortProperty = switch (orderColumn) {
+            case 1 -> "eventStart";
+            case 2 -> "cost";
+            default -> "title";
+        };
         Sort sort = Sort.by(DataTablesPaging.direction(orderDir), sortProperty).and(Sort.by(Sort.Direction.ASC, "id"));
         Pageable pageable = DataTablesPaging.pageable(start, length, sort);
 
-        Page<ProductOverviewRow> page = productService.getOverview(search, pageable);
+        LocalDateTime now = LocalDateTime.now();
+        Page<ProductOverviewRow> page = productService.getOverview(
+                search, EventOverviewPeriod.fromParameter(period), now, pageable
+        );
         long total = DataTablesPaging.isSearch(search) ? productService.count() : page.getTotalElements();
 
         return new DataTablesResponse<>(
-                draw, total, page.getTotalElements(), page.getContent().stream().map(ProductTableRow::of).toList()
+                draw, total, page.getTotalElements(),
+                page.getContent().stream().map(row -> ProductTableRow.of(row, now)).toList()
         );
     }
 

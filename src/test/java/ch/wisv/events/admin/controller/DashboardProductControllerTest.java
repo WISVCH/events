@@ -5,6 +5,8 @@ import ch.wisv.events.EventsApplicationTest;
 import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.product.Product;
 import static org.hamcrest.Matchers.any;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -99,7 +101,7 @@ public class DashboardProductControllerTest extends ControllerTest {
 
         mockMvc.perform(get("/administrator/products/data")
                         .param("start", "2").param("length", "2")
-                        .param("order[0][column]", "1").param("order[0][dir]", "asc"))
+                        .param("order[0][column]", "2").param("order[0][dir]", "asc"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.recordsTotal").value(5))
                 .andExpect(jsonPath("$.recordsFiltered").value(5))
@@ -135,6 +137,51 @@ public class DashboardProductControllerTest extends ControllerTest {
                 .andExpect(status().isBadRequest());
         mockMvc.perform(get("/administrator/products/data").param("start", "10").param("length", "50"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    public void testDataUpcomingAndPastByEventDate() throws Exception {
+        LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
+        Event past = this.createEventBetween("Old gala", now.minusDays(10), now.minusDays(10).plusHours(4));
+        Event soon = this.createEventBetween("Lunch lecture", now.plusDays(2), now.plusDays(2).plusHours(1));
+        Event later = this.createEventBetween("Symposium", now.plusMonths(2), now.plusMonths(2).plusHours(8));
+        this.createProductForEvent("Gala ticket", past);
+        this.createProductForEvent("Lunch ticket", soon);
+        this.createProductForEvent("Symposium ticket", later);
+        this.createProductWith("Loose product", 1d, 0, 0, null);
+
+        // Upcoming: products of events that have not ended, soonest event first (as the page asks for it).
+        mockMvc.perform(get("/administrator/products/data").param("period", "upcoming")
+                        .param("order[0][column]", "1").param("order[0][dir]", "asc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.recordsFiltered").value(2))
+                .andExpect(jsonPath("$.data[0].title").value("Lunch ticket"))
+                .andExpect(jsonPath("$.data[0].eventTitle").value("Lunch lecture"))
+                .andExpect(jsonPath("$.data[0].eventTiming").value("Within a week"))
+                .andExpect(jsonPath("$.data[1].title").value("Symposium ticket"));
+
+        // Past: products of ended events.
+        mockMvc.perform(get("/administrator/products/data").param("period", "past"))
+                .andExpect(jsonPath("$.recordsFiltered").value(1))
+                .andExpect(jsonPath("$.data[0].title").value("Gala ticket"));
+
+        // All: also the product without an event.
+        mockMvc.perform(get("/administrator/products/data").param("period", "all"))
+                .andExpect(jsonPath("$.recordsFiltered").value(4));
+    }
+
+    private Event createEventBetween(String title, LocalDateTime start, LocalDateTime ending) {
+        Event event = this.createEvent();
+        event.setTitle(title);
+        event.setStart(start);
+        event.setEnding(ending);
+        return eventRepository.saveAndFlush(event);
+    }
+
+    private Product createProductForEvent(String title, Event event) {
+        Product product = this.createProductWith(title, 5d, 0, 0, null);
+        product.setEvent(event);
+        return productRepository.saveAndFlush(product);
     }
 
     private Product createProductWith(String title, double cost, int sold, int reserved, Integer maxSold) {

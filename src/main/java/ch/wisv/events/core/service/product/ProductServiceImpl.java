@@ -8,6 +8,7 @@ import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.order.Order;
 import ch.wisv.events.core.model.product.Product;
 import ch.wisv.events.core.model.product.ProductOverviewRow;
+import ch.wisv.events.core.repository.EventOverviewPeriod;
 import ch.wisv.events.core.repository.OverviewSearch;
 import ch.wisv.events.core.repository.ProductRepository;
 import java.time.LocalDateTime;
@@ -48,8 +49,10 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public Page<ProductOverviewRow> getOverview(String search, Pageable pageable) {
-        return productRepository.findOverview(OverviewSearch.containsPatterns(search), pageable);
+    public Page<ProductOverviewRow> getOverview(
+            String search, EventOverviewPeriod period, LocalDateTime now, Pageable pageable
+    ) {
+        return productRepository.findOverview(OverviewSearch.containsPatterns(search), period, now, pageable);
     }
 
     @Override

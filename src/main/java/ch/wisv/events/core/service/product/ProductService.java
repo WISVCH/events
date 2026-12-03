@@ -7,6 +7,8 @@ import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.order.Order;
 import ch.wisv.events.core.model.product.Product;
 import ch.wisv.events.core.model.product.ProductOverviewRow;
+import ch.wisv.events.core.repository.EventOverviewPeriod;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -27,10 +29,12 @@ public interface ProductService {
      * One page of product summaries for the admin overview, without loading Product entities.
      *
      * @param search   free text, split into words that must all occur in the title (case-insensitive); null/blank = all
-     * @param pageable page and sort (sort on "title" or "cost")
+     * @param period   only products of upcoming or past events (relative to {@code now}), or all products
+     * @param now      the moment that separates upcoming from past events
+     * @param pageable page and sort (sort on "title", "eventStart" or "cost")
      * @return page of ProductOverviewRow
      */
-    Page<ProductOverviewRow> getOverview(String search, Pageable pageable);
+    Page<ProductOverviewRow> getOverview(String search, EventOverviewPeriod period, LocalDateTime now, Pageable pageable);
 
     /**
      * Get the count of all products.
