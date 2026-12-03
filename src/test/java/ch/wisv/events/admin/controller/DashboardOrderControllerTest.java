@@ -20,6 +20,8 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import static org.junit.Assert.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
@@ -51,7 +53,10 @@ public class DashboardOrderControllerTest extends ControllerTest {
 
         mockMvc.perform(get("/administrator/orders").param("event", event.getKey()))
                 .andExpect(status().is2xxSuccessful())
-                .andExpect(model().attribute("filterEvent", event));
+                .andExpect(model().attribute("filterEvent", event))
+                // The event's tabs, with Orders active, lead back to the event.
+                .andExpect(content().string(containsString("/administrator/events/view/" + event.getKey())))
+                .andExpect(content().string(containsString("Tickets &amp; check-in")));
     }
 
     @Test

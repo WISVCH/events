@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -39,7 +39,12 @@
     <div class="row">
         <nav th:replace="~{sales/stats/sidebar :: sidebar}"></nav>
         <main class="col-sm-9 ml-sm-auto col-md-10 p-5" role="main">
-            <h1 th:text="${event.getTitle()}"/>
+            <!-- Admins get here from the event's tabs in the admin panel: show those tabs, so there is a way back.
+                 Committee members, who can't open the admin pages, only see the title. -->
+            <th:block sec:authorize="hasRole('ADMIN')">
+                <div th:replace="~{admin/events/hub :: nav(${event}, 'stats')}"></div>
+            </th:block>
+            <h1 sec:authorize="!hasRole('ADMIN')" th:text="${event.getTitle()}"></h1>
             <div class="row">
                 <div class="col-md">
                     <div class="card mb-3">
