@@ -55,12 +55,12 @@
                 <div class="col-12">
                     <div class="card-deck card-columns-tickets" th:if="${events.size() > 0}">
                         <div class="card mb-4" th:each="event: ${events}">
-                            <div class="card-body h-100">
-                                <div class="row h-100">
-                                    <div class="col-12 align-self-start mb-3">
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-12 mb-3">
                                         <div class="row">
                                             <h2 class="col-12 card-title mb-1 h5">
-                                                <a class="text-reset" th:href="@{/{key}(key=${event.getKey()})}" th:text="${event.getTitle()}"></a>
+                                                <a class="text-reset event-title-link" th:href="@{/{key}(key=${event.getKey()})}"><span th:text="${event.getTitle()}"></span> <i class="fas fa-chevron-right fa-xs" aria-hidden="true"></i></a>
                                             </h2>
 
                                             <div class="col-12 mb-4">
@@ -82,10 +82,15 @@
                                                 <i class="fas fa-info fa-fw"></i>
                                                 <span th:text="${event.getShortDescription()}" th:data-markdown="enable"></span>
                                             </div>
+                                            <div class="col-12 mt-2">
+                                                <a th:href="@{/{key}(key=${event.getKey()})}">
+                                                    More info <i class="fas fa-arrow-right fa-fw" aria-hidden="true"></i>
+                                                </a>
+                                            </div>
                                         </div>
                                     </div>
-                                    <!-- Every ticket option of the event, so none is hidden. -->
-                                    <div class="col-12 align-self-end" th:if="${!event.hasExternalProductUrl()}">
+                                    <!-- Every ticket option of the event, so none is hidden, right below the event details. -->
+                                    <div class="col-12" th:if="${!event.hasExternalProductUrl()}">
                                         <ul class="list-group">
                                             <li class="list-group-item" th:each="product : ${event.getProducts()}">
                                                 <div class="d-flex justify-content-between align-items-baseline">
@@ -102,13 +107,7 @@
                                                         disabled>
                                                     Sold out
                                                 </button>
-                                                <!-- CH-only tickets can only be bought after logging in with CH Connect. -->
-                                                <a th:if="${!product.isSoldOut() && !event.isSoldOut() && product.isChOnly() && customer == null}"
-                                                   th:href="@{/overview/}"
-                                                   class="btn btn-secondary btn-block">
-                                                    Log in to buy
-                                                </a>
-                                                <a th:if="${!product.isSoldOut() && !event.isSoldOut() && (!product.isChOnly() || customer != null)}"
+                                                <a th:if="${!product.isSoldOut() && !event.isSoldOut()}"
                                                    href="#"
                                                    class="btn btn-primary btn-block btn-shopping-basket"
                                                    th:attr="data-product-key=${product.getKey()}, data-product-title=${product.getTitle()}, data-product-cost=${product.getCost()}, data-customer-limit=${product.getMaxSoldPerCustomer()}">
@@ -118,7 +117,7 @@
                                         </ul>
                                     </div>
                                     <div th:id="${event.getKey()}"
-                                         class="col-12 align-self-end"
+                                         class="col-12"
                                          th:if="${event.hasExternalProductUrl()}">
                                         <a th:href="${event.getExternalProductUrl()}"
                                            target="_blank"
