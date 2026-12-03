@@ -12,6 +12,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
@@ -154,6 +156,24 @@ public class DashboardProductControllerTest extends ControllerTest {
                 .andExpect(status().is2xxSuccessful())
                 .andExpect(view().name("admin/products/view"))
                 .andExpect(model().attribute("product", product));
+    }
+
+    @Test
+    public void testProductPagesShowTabsAndEvent() throws Exception {
+        Event event = this.createEvent();
+        Product product = this.createProduct();
+        product.setEvent(event);
+        // As loaded from the database (the edit page checks whether it has child products).
+        product.setChildProducts(new java.util.ArrayList<>());
+        productRepository.saveAndFlush(product);
+
+        // Details, edit and sold tickets share a header with tabs and a link to the product's event.
+        for (String page : new String[] {"view", "edit", "overview"}) {
+            mockMvc.perform(get("/administrator/products/" + page + "/" + product.getKey()))
+                    .andExpect(status().is2xxSuccessful())
+                    .andExpect(content().string(containsString("Sold tickets")))
+                    .andExpect(content().string(containsString("/administrator/events/view/" + event.getKey())));
+        }
     }
 
     @Test
