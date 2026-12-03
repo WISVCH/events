@@ -105,6 +105,57 @@ public class OrderValidationServiceImplTest extends ServiceTest {
     }
 
     @Test
+    public void assertOrderIsValidQuantityTooLarge() throws Exception {
+        this.assertOrderQuantityInvalid(1001L);
+    }
+
+    @Test
+    public void assertOrderIsValidQuantityOverflow() throws Exception {
+        this.assertOrderQuantityInvalid(Long.MAX_VALUE - 1);
+    }
+
+    @Test
+    public void assertOrderIsValidQuantityZero() throws Exception {
+        this.assertOrderQuantityInvalid(0L);
+    }
+
+    @Test
+    public void assertOrderIsValidQuantityNegative() throws Exception {
+        this.assertOrderQuantityInvalid(-1L);
+    }
+
+    @Test
+    public void assertOrderIsValidForPaymentQuantityTooLarge() throws Exception {
+        order.setStatus(OrderStatus.PENDING);
+        order.setOrderProducts(Collections.singletonList(new OrderProduct(product, 1.d, 1001L)));
+
+        thrown.expect(OrderInvalidException.class);
+        thrown.expectMessage("Order quantity must be between 1 and 1000");
+
+        orderValidationService.assertOrderIsValidForPayment(order);
+    }
+
+    @Test
+    public void assertOrderIsValidQuantityMaximum() throws Exception {
+        when(eventService.getByProduct(product)).thenThrow(EventNotFoundException.class);
+        when(product.getMaxSold()).thenReturn(null);
+        when(product.getCost()).thenReturn(1.d);
+        order.setOrderProducts(Collections.singletonList(new OrderProduct(product, 1.d, 1000L)));
+        order.updateOrderAmount();
+
+        orderValidationService.assertOrderIsValid(order);
+    }
+
+    private void assertOrderQuantityInvalid(Long amount) throws Exception {
+        order.setOrderProducts(Collections.singletonList(new OrderProduct(product, 1.d, amount)));
+
+        thrown.expect(OrderInvalidException.class);
+        thrown.expectMessage("Order quantity must be between 1 and 1000");
+
+        orderValidationService.assertOrderIsValid(order);
+    }
+
+    @Test
     public void assertOrderIsValidInvalidAmount() throws Exception {
         order.setAmount(null);
 
