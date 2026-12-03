@@ -102,13 +102,7 @@
                                                         disabled>
                                                     Sold out
                                                 </button>
-                                                <!-- CH-only tickets can only be bought after logging in with CH Connect. -->
-                                                <a th:if="${!product.isSoldOut() && !event.isSoldOut() && product.isChOnly() && customer == null}"
-                                                   th:href="@{/overview/}"
-                                                   class="btn btn-secondary btn-block">
-                                                    Log in to buy
-                                                </a>
-                                                <a th:if="${!product.isSoldOut() && !event.isSoldOut() && (!product.isChOnly() || customer != null)}"
+                                                <a th:if="${!product.isSoldOut() && !event.isSoldOut()}"
                                                    href="#"
                                                    class="btn btn-primary btn-block btn-shopping-basket"
                                                    th:attr="data-product-key=${product.getKey()}, data-product-title=${product.getTitle()}, data-product-cost=${product.getCost()}, data-customer-limit=${product.getMaxSoldPerCustomer()}">
