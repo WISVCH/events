@@ -55,9 +55,9 @@
                 <div class="col-12">
                     <div class="card-deck card-columns-tickets" th:if="${events.size() > 0}">
                         <div class="card mb-4" th:each="event: ${events}">
-                            <div class="card-body h-100">
-                                <div class="row h-100">
-                                    <div class="col-12 align-self-start mb-3">
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-12 mb-3">
                                         <div class="row">
                                             <h2 class="col-12 card-title mb-1 h5">
                                                 <a class="text-reset" th:href="@{/{key}(key=${event.getKey()})}" th:text="${event.getTitle()}"></a>
@@ -84,8 +84,8 @@
                                             </div>
                                         </div>
                                     </div>
-                                    <!-- Every ticket option of the event, so none is hidden. -->
-                                    <div class="col-12 align-self-end" th:if="${!event.hasExternalProductUrl()}">
+                                    <!-- Every ticket option of the event, so none is hidden, right below the event details. -->
+                                    <div class="col-12" th:if="${!event.hasExternalProductUrl()}">
                                         <ul class="list-group">
                                             <li class="list-group-item" th:each="product : ${event.getProducts()}">
                                                 <div class="d-flex justify-content-between align-items-baseline">
@@ -112,7 +112,7 @@
                                         </ul>
                                     </div>
                                     <div th:id="${event.getKey()}"
-                                         class="col-12 align-self-end"
+                                         class="col-12"
                                          th:if="${event.hasExternalProductUrl()}">
                                         <a th:href="${event.getExternalProductUrl()}"
                                            target="_blank"
