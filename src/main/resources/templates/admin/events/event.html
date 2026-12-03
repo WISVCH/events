@@ -448,7 +448,7 @@
 <!-- The application's context path (e.g. "/events/"), used by the script below to build API URLs. -->
 <script th:inline="javascript">var contextPath = /*[[@{/}]]*/ '/';</script>
 <script th:src="@{/js/events/script.min.js}"></script>
-<script>
+<script th:inline="javascript">
     const eventForm = $('#event-form');
     const descriptionTextarea = $('#description_textarea');
     const descriptionError = $('#description-error');
@@ -468,6 +468,9 @@
         defaultLinkTarget: '_blank',
         linkTargets: ['_blank', '_self'],
         urlProtocol: true,
+        // Trumbowyg finds its icons next to a script named trumbowyg.min.js, but static URLs carry a content hash
+        // (trumbowyg.min-<hash>.js), so give the icon file's URL explicitly.
+        svgPath: /*[[@{/webjars/trumbowyg/dist/ui/icons.svg}]]*/ '/webjars/trumbowyg/dist/ui/icons.svg',
     });
 
     function descriptionHasContent() {

@@ -535,7 +535,9 @@ public class DashboardEventControllerTest extends ControllerTest {
         mockMvc.perform(get("/administrator/events/edit/" + event.getKey()))
                 .andExpect(status().is2xxSuccessful())
                 .andExpect(view().name("admin/events/event"))
-                .andExpect(model().attribute("event", event));
+                .andExpect(model().attribute("event", event))
+                // The editor gets its icon file explicitly: it can't find it next to a script URL with a content hash.
+                .andExpect(content().string(containsString("svgPath: \"\\/webjars\\/trumbowyg\\/dist\\/ui\\/icons")));
     }
 
     @Test
