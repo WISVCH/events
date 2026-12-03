@@ -7,7 +7,6 @@ import java.time.LocalDateTime;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.thymeleaf.util.ArrayUtils;
 
 /**
  * OrderTaskScheduler class.
@@ -65,15 +64,11 @@ public class OrderTaskScheduler {
      */
     @Scheduled(fixedRate = CLEAN_UP_TASK_INTERVAL_SECONDS * MILLISEC_IN_SEC)
     public void cleanUpTask() {
-        orderService.getAllOrders().forEach(order -> {
-            if (order.getCreatedAt().isBefore(LocalDateTime.now().minusMinutes(CLEAN_UP_INTERVAL))) {
-                OrderStatus[] cleanUpStatus = new OrderStatus[]{OrderStatus.ANONYMOUS, OrderStatus.ASSIGNED};
+        LocalDateTime createdBefore = LocalDateTime.now().minusMinutes(CLEAN_UP_INTERVAL);
 
-                if (ArrayUtils.contains(cleanUpStatus, order.getStatus())) {
-                    log.info("Order " + order.getPublicReference() + ": Order has been deleted!");
-                    orderService.delete(order);
-                }
-            }
+        orderService.getAllUnfinishedCreatedBefore(createdBefore).forEach(order -> {
+            log.info("Order " + order.getPublicReference() + ": Order has been deleted!");
+            orderService.delete(order);
         });
     }
 }

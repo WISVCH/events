@@ -6,6 +6,7 @@ import ch.wisv.events.core.model.product.Product;
 import ch.wisv.events.core.model.ticket.Ticket;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 /**
@@ -40,6 +41,7 @@ public interface TicketRepository extends JpaRepository<Ticket, Integer> {
      *
      * @return List
      */
+    @EntityGraph(attributePaths = {"order.owner", "order.orderProducts"})
     List<Ticket> findAllByProduct(Product product);
 
     /**

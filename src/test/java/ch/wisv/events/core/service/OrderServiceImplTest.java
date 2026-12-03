@@ -165,23 +165,15 @@ public class OrderServiceImplTest extends ServiceTest {
     }
 
     /**
-     * Test get all product method
+     * Test get all unfinished orders created before a moment
      */
     @Test
-    public void testGetAllProducts() {
-        when(orderRepository.findAll()).thenReturn(ImmutableList.of(order));
+    public void testGetAllUnfinishedCreatedBefore() {
+        LocalDateTime createdBefore = LocalDateTime.now().minusHours(1);
+        when(orderRepository.findAllByStatusInAndCreatedAtBefore(
+                List.of(OrderStatus.ANONYMOUS, OrderStatus.ASSIGNED), createdBefore)).thenReturn(ImmutableList.of(order));
 
-        assertEquals(ImmutableList.of(order), orderService.getAllOrders());
-    }
-
-    /**
-     * Test get all product method
-     */
-    @Test
-    public void testGetAllProductsEmpty() {
-        when(orderRepository.findAll()).thenReturn(ImmutableList.of());
-
-        assertEquals(ImmutableList.of(), orderService.getAllOrders());
+        assertEquals(ImmutableList.of(order), orderService.getAllUnfinishedCreatedBefore(createdBefore));
     }
 
     /**

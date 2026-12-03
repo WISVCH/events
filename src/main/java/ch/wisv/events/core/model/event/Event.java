@@ -15,6 +15,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.Setter;
 import jakarta.validation.constraints.NotEmpty;
+import org.hibernate.annotations.BatchSize;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.format.annotation.DateTimeFormat.ISO;
 
@@ -80,6 +81,7 @@ public class Event {
      * an Event can contain multiple Products.
      */
     @OneToMany(mappedBy = "event", cascade = CascadeType.MERGE, targetEntity = Product.class, fetch = FetchType.EAGER)
+    @BatchSize(size = 50)
     @OrderBy(value = "cost ASC")
     private List<Product> products;
 

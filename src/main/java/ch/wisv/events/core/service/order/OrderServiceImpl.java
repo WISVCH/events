@@ -33,7 +33,6 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -251,13 +250,16 @@ public class OrderServiceImpl implements OrderService {
     }
 
     /**
-     * Method getAllOrders returns the allOrders of this OrderService object.
+     * Get all Orders that were never completed (status ANONYMOUS or ASSIGNED) and were created before a moment.
+     *
+     * @param createdBefore of type LocalDateTime
      *
      * @return List of Orders.
      */
     @Override
-    public List<Order> getAllOrders() {
-        return orderRepository.findAll();
+    public List<Order> getAllUnfinishedCreatedBefore(LocalDateTime createdBefore) {
+        return orderRepository.findAllByStatusInAndCreatedAtBefore(
+                List.of(OrderStatus.ANONYMOUS, OrderStatus.ASSIGNED), createdBefore);
     }
 
     /**
@@ -341,10 +343,7 @@ public class OrderServiceImpl implements OrderService {
      */
     @Override
     public List<Order> getAllByProduct(Product product) {
-        return orderProductRepository.findAllByProduct(product).stream()
-                .map(orderRepository::findAllByOrderProducts)
-                .flatMap(List::stream)
-                .collect(Collectors.toList());
+        return orderRepository.findAllByOrderProductsProduct(product);
     }
 
     /**
