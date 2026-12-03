@@ -16,6 +16,7 @@ import lombok.AccessLevel;
 import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.BatchSize;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import static org.springframework.format.annotation.DateTimeFormat.ISO;
@@ -71,6 +72,7 @@ public class Order {
      * Field products list of Products in the Order.
      */
     @ManyToMany(targetEntity = OrderProduct.class, fetch = FetchType.EAGER)
+    @BatchSize(size = 50)
     private List<OrderProduct> orderProducts;
 
     /**

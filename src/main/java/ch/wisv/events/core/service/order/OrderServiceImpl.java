@@ -33,7 +33,6 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -341,10 +340,7 @@ public class OrderServiceImpl implements OrderService {
      */
     @Override
     public List<Order> getAllByProduct(Product product) {
-        return orderProductRepository.findAllByProduct(product).stream()
-                .map(orderRepository::findAllByOrderProducts)
-                .flatMap(List::stream)
-                .collect(Collectors.toList());
+        return orderRepository.findAllByOrderProductsProduct(product);
     }
 
     /**

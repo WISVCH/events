@@ -2,13 +2,14 @@ package ch.wisv.events.core.repository;
 
 import ch.wisv.events.core.model.customer.Customer;
 import ch.wisv.events.core.model.order.Order;
-import ch.wisv.events.core.model.order.OrderProduct;
 import ch.wisv.events.core.model.order.OrderStatus;
+import ch.wisv.events.core.model.product.Product;
 import java.util.List;
 import java.util.Optional;
 import java.util.Collection;
 
 import ch.wisv.events.core.admin.TreasurerData;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -75,13 +76,16 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
     Optional<Order> findOneByChPaymentsReference(String chPaymentsReference);
 
     /**
-     * Find order associated to orderProduct.
+     * Find the orders containing a product, once per order line with that product. The owner is loaded in the same
+     * query.
      *
-     * @param orderProduct of type OrderProduct
+     * @param product of type Product
      *
      * @return List of Order
      */
-    List<Order> findAllByOrderProducts(OrderProduct orderProduct);
+    @EntityGraph(attributePaths = "owner")
+    @Query("select o from Order o join o.orderProducts op where op.product = :product")
+    List<Order> findAllByOrderProductsProduct(@Param("product") Product product);
 
     @Query(value =
             "SELECT B.TITLE AS productTitle,B.PRICE AS price,B.AMOUNT AS amount,B.VAT_RATE AS vatRate, O.PAID_AT AS paidAt " +

@@ -15,11 +15,14 @@ import org.junit.runner.RunWith;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.hamcrest.Matchers.is;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -79,6 +82,38 @@ public class SalesStatsControllersTest extends ControllerTest {
             .andExpect(status().isOk())
             .andExpect(view().name("sales/stats/event/index"))
             .andExpect(model().attributeExists("event", "moneyEarned", "ticketsSold", "orders"));
+    }
+
+    /**
+     * The orders on the stats page are the orders containing a product of the event, listed once per order line
+     * with such a product.
+     *
+     * @throws Exception when exception
+     */
+    @Test
+    public void eventsControllerListsOrdersPerEventProduct() throws Exception {
+        Event event = createEvent();
+        Product first = createProduct();
+        Product second = createProduct();
+        event.addProduct(first);
+        event.addProduct(second);
+        productRepository.saveAndFlush(first);
+        productRepository.saveAndFlush(second);
+
+        Customer customer = this.order.getOwner();
+        Order both = createOrder(customer, List.of(first, second), OrderStatus.PAID, "");
+        Order onlyFirst = createOrder(customer, List.of(first), OrderStatus.PAID, "");
+        Order otherEvent = createOrder(customer, List.of(createProduct()), OrderStatus.PAID, "");
+
+        MvcResult result = mockMvc.perform(get("/sales/stats/event/" + event.getKey()))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        @SuppressWarnings("unchecked")
+        List<Order> orders = (List<Order>) result.getModelAndView().getModel().get("orders");
+        List<Integer> ids = orders.stream().map(Order::getId).sorted().toList();
+        assertEquals(List.of(both.getId(), both.getId(), onlyFirst.getId()).stream().sorted().toList(), ids);
+        assertFalse(ids.contains(otherEvent.getId()));
     }
 
     /**
