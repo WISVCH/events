@@ -10,6 +10,7 @@ import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.event.EventOverviewRow;
 import ch.wisv.events.core.model.event.EventStatus;
 import ch.wisv.events.core.model.product.Product;
+import ch.wisv.events.core.repository.EventOverviewPeriod;
 import ch.wisv.events.core.repository.EventOverviewSearchTerm;
 import ch.wisv.events.core.repository.EventRepository;
 import ch.wisv.events.core.repository.OverviewSearch;
@@ -66,12 +67,14 @@ public class EventServiceImpl implements EventService {
      * @return page of EventOverviewRow
      */
     @Override
-    public Page<EventOverviewRow> getOverview(String search, Pageable pageable) {
+    public Page<EventOverviewRow> getOverview(
+            String search, EventOverviewPeriod period, LocalDateTime now, Pageable pageable
+    ) {
         List<EventOverviewSearchTerm> terms = OverviewSearch.words(search).stream()
                 .map(EventServiceImpl::toSearchTerm)
                 .toList();
 
-        return eventRepository.findOverview(terms, pageable);
+        return eventRepository.findOverview(terms, period, now, pageable);
     }
 
     private static EventOverviewSearchTerm toSearchTerm(String word) {

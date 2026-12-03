@@ -95,6 +95,44 @@ public class DashboardEventControllerTest extends ControllerTest {
     }
 
     @Test
+    public void testDataUpcomingAndPastPeriods() throws Exception {
+        LocalDateTime now = LocalDateTime.now();
+        this.createEventAt("Ended yesterday", now.minusDays(1), LdapGroup.BEHEER);
+        this.createEventAt("Next month", now.plusMonths(1), LdapGroup.BEHEER);
+        this.createEventAt("Running now", now.minusMinutes(30), LdapGroup.BEHEER);
+        this.createEventAt("Tomorrow", now.plusDays(1), LdapGroup.BEHEER);
+
+        // Upcoming: not ended yet, including the running event, soonest first (as the page asks for it).
+        mockMvc.perform(get("/administrator/events/data").param("period", "upcoming")
+                        .param("order[0][column]", "1").param("order[0][dir]", "asc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.recordsFiltered").value(3))
+                .andExpect(jsonPath("$.data[0].title").value("Running now"))
+                .andExpect(jsonPath("$.data[0].timing").value("Now"))
+                .andExpect(jsonPath("$.data[1].title").value("Tomorrow"))
+                .andExpect(jsonPath("$.data[1].timing").value("Within a week"))
+                .andExpect(jsonPath("$.data[2].title").value("Next month"))
+                .andExpect(jsonPath("$.data[2].timing").value(""));
+
+        // Past: only ended events, without a timing label.
+        mockMvc.perform(get("/administrator/events/data").param("period", "past"))
+                .andExpect(jsonPath("$.recordsFiltered").value(1))
+                .andExpect(jsonPath("$.data[0].title").value("Ended yesterday"))
+                .andExpect(jsonPath("$.data[0].timing").value(""));
+
+        // All (also the fallback for unknown values): everything.
+        mockMvc.perform(get("/administrator/events/data").param("period", "all"))
+                .andExpect(jsonPath("$.recordsFiltered").value(4));
+        mockMvc.perform(get("/administrator/events/data").param("period", "nonsense"))
+                .andExpect(jsonPath("$.recordsFiltered").value(4));
+
+        // The period and a search combine.
+        mockMvc.perform(get("/administrator/events/data").param("period", "upcoming").param("search[value]", "month"))
+                .andExpect(jsonPath("$.recordsFiltered").value(1))
+                .andExpect(jsonPath("$.data[0].title").value("Next month"));
+    }
+
+    @Test
     public void testDataSortByTitle() throws Exception {
         LocalDateTime base = LocalDateTime.now().plusDays(1);
         this.createEventAt("Bravo", base, LdapGroup.BEHEER);
