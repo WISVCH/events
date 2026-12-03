@@ -35,6 +35,12 @@
     column-count: 1;
 }
 
+/* Event titles in the webshop link to the event page: underline them on hover so that is clear. */
+.event-title-link:hover,
+.event-title-link:focus {
+    text-decoration: underline;
+}
+
 .card-columns-tickets {
     display: flex;
     justify-content: flex-start;

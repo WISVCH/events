@@ -60,7 +60,7 @@
                                     <div class="col-12 mb-3">
                                         <div class="row">
                                             <h2 class="col-12 card-title mb-1 h5">
-                                                <a class="text-reset" th:href="@{/{key}(key=${event.getKey()})}" th:text="${event.getTitle()}"></a>
+                                                <a class="text-reset event-title-link" th:href="@{/{key}(key=${event.getKey()})}"><span th:text="${event.getTitle()}"></span> <i class="fas fa-chevron-right fa-xs" aria-hidden="true"></i></a>
                                             </h2>
 
                                             <div class="col-12 mb-4">
@@ -81,6 +81,11 @@
                                             <div class="col-12" th:if="${event.getShortDescription() != ''}">
                                                 <i class="fas fa-info fa-fw"></i>
                                                 <span th:text="${event.getShortDescription()}" th:data-markdown="enable"></span>
+                                            </div>
+                                            <div class="col-12 mt-2">
+                                                <a th:href="@{/{key}(key=${event.getKey()})}">
+                                                    More info <i class="fas fa-arrow-right fa-fw" aria-hidden="true"></i>
+                                                </a>
                                             </div>
                                         </div>
                                     </div>
