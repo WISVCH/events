@@ -43,8 +43,14 @@
         <nav th:replace="~{admin/sidebar :: sidebar}"></nav>
 
         <main class="col-sm-9 ml-sm-auto col-md-10 p-5" role="main">
-            <h1><span th:text="${event.getId() == null} ? 'New event' : 'Edit ' + ${event.getTitle()}">New event</span>
-                <div class="dropdown float-right">
+            <!-- th:replace runs before th:if, so the condition sits on a wrapper. -->
+            <th:block th:if="${event.getId() != null}">
+                <div th:replace="~{admin/events/hub :: nav(${event}, 'edit')}"></div>
+            </th:block>
+            <!-- An existing event already has its title in the header above; a new one gets "New event". -->
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h1 class="mb-0" th:if="${event.getId() == null}">New event</h1>
+                <div class="dropdown ml-auto">
                     <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton"
                             data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                         Templates
@@ -59,7 +65,7 @@
                         </div>
                     </div>
                 </div>
-            </h1>
+            </div>
 
             <div th:replace="~{fragments/messages :: messages}"></div>
 
@@ -240,10 +246,24 @@
                                         <td colspan="2">No products added to this event.</td>
                                     </tr>
                                     <tr th:each="product : ${event.products}">
-                                        <td th:text="${product.getTitle()}"></td>
-                                        <td style='width: 40px;'>
-                                            <a class='btn btn-xs btn-danger remove-product text-white'
-                                               th:data-product-id="${product.getId()}">
+                                        <td>
+                                            <span th:text="${product.getTitle()}"></span>
+                                            <small class="d-block text-muted">
+                                                <span th:text="${product.getCost() > 0} ? ${#fmt.money(product.getCost())} : 'Free'"></span>
+                                                · <span th:text="${product.getTotalSold()} + (${product.getMaxSold() != null} ? ' of ' + ${product.getMaxSold()} : '') + ' sold'"></span>
+                                                <th:block th:if="${product.parentProduct != null}"> · shares stock with <span th:text="${product.parentProduct.getTitle()}"></span></th:block>
+                                                <th:block th:if="${product.parentProduct == null && product.childProducts != null && !product.childProducts.isEmpty()}"> · stock shared with <span th:text="${#strings.listJoin(product.childProducts.![title], ', ')}"></span></th:block>
+                                                <th:block th:if="${product.isChOnly()}"> · CH members only</th:block>
+                                                <th:block th:if="${product.isReservable()}"> · can be reserved</th:block>
+                                            </small>
+                                        </td>
+                                        <td class="text-nowrap" style='width: 90px;'>
+                                            <a class="btn btn-xs btn-info" title="Edit ticket" aria-label="Edit ticket"
+                                               th:href="@{/administrator/products/edit/{key}(key=${product.getKey()}, returnTo=${event.getKey()})}">
+                                                <i class="fas fa-fw fa-edit"></i>
+                                            </a>
+                                            <a class='btn btn-xs btn-danger remove-product text-white' title="Remove from event"
+                                               aria-label="Remove from event" th:data-product-id="${product.getId()}">
                                                 <i class="far fa-fw fa-trash-alt"></i>
                                             </a>
                                         </td>
@@ -255,11 +275,15 @@
                     </div>
                 </div>
 
-                <div class="card mt-3">
-                    <div class="card-body">
-                        <div class="form-group mb-0">
-                            <input type="submit" class="btn btn-primary" value="Save event">
-                        </div>
+                <!-- Stays at the bottom of the screen while scrolling. -->
+                <div class="card mt-3 save-bar">
+                    <div class="card-body d-flex flex-wrap align-items-center">
+                        <input type="submit" class="btn btn-primary mr-3" value="Save event">
+                        <a th:if="${event.getId() != null}" class="btn btn-secondary mr-3" target="_blank" rel="noopener"
+                           th:href="@{/{key}(key=${event.getKey()})}">
+                            <i class="fas fa-external-link-alt fa-fw"></i> Preview in webshop
+                        </a>
+                        <span id="unsavedChanges" class="text-danger d-none">You have unsaved changes.</span>
                     </div>
                 </div>
             </form>
@@ -481,5 +505,30 @@
             descriptionTextarea.closest('.trumbowyg-box').find('.trumbowyg-editor').trigger('focus');
         }
     });
+</script>
+<script>
+    // Warn before leaving the page with unsaved changes, e.g. when opening a ticket to edit it.
+    (function () {
+        var form = document.getElementById('event-form');
+        var note = document.getElementById('unsavedChanges');
+        var dirty = false;
+        function markDirty() {
+            dirty = true;
+            note.classList.remove('d-none');
+        }
+        form.addEventListener('input', markDirty);
+        form.addEventListener('change', markDirty);
+        // Tickets added or removed through the "Add product" dialog change these hidden fields.
+        new MutationObserver(markDirty).observe(document.getElementById('products'), {childList: true});
+        form.addEventListener('submit', function () {
+            dirty = false;
+        });
+        window.addEventListener('beforeunload', function (e) {
+            if (dirty) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+    })();
 </script>
 </body>

@@ -9,8 +9,10 @@ import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.order.Order;
 import ch.wisv.events.core.model.order.OrderProduct;
 import ch.wisv.events.core.model.product.Product;
+import ch.wisv.events.core.model.ticket.CheckInCount;
 import ch.wisv.events.core.model.ticket.Ticket;
 import ch.wisv.events.core.model.ticket.TicketStatus;
+import ch.wisv.events.core.repository.OverviewSearch;
 import ch.wisv.events.core.repository.TicketRepository;
 
 import java.awt.image.BufferedImage;
@@ -24,6 +26,7 @@ import com.google.zxing.WriterException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.data.domain.PageRequest;
 
 import jakarta.validation.constraints.NotNull;
 
@@ -313,5 +316,22 @@ public class TicketServiceImpl implements TicketService {
      */
     public String getGooglePass(Ticket ticket) throws TicketPassFailedException {
         return this.googleWalletService.getPass(ticket);
+    }
+
+    @Override
+    public List<Ticket> searchByEventAndOwnerName(Event event, String name) {
+        if (name == null || name.isBlank() || event.getProducts().isEmpty()) {
+            return List.of();
+        }
+        String pattern = OverviewSearch.containsPattern(name.trim().toLowerCase(Locale.ROOT));
+        return ticketRepository.findByProductInAndOwnerNameLike(event.getProducts(), pattern, PageRequest.of(0, 20));
+    }
+
+    @Override
+    public CheckInCount getCheckInCount(Event event) {
+        if (event.getProducts().isEmpty()) {
+            return new CheckInCount(0, 0);
+        }
+        return ticketRepository.countCheckIns(event.getProducts());
     }
 }

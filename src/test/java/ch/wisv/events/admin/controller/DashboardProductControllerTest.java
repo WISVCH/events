@@ -2,8 +2,11 @@ package ch.wisv.events.admin.controller;
 
 import ch.wisv.events.ControllerTest;
 import ch.wisv.events.EventsApplicationTest;
+import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.product.Product;
 import static org.hamcrest.Matchers.any;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -11,6 +14,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
@@ -96,7 +101,7 @@ public class DashboardProductControllerTest extends ControllerTest {
 
         mockMvc.perform(get("/administrator/products/data")
                         .param("start", "2").param("length", "2")
-                        .param("order[0][column]", "1").param("order[0][dir]", "asc"))
+                        .param("order[0][column]", "2").param("order[0][dir]", "asc"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.recordsTotal").value(5))
                 .andExpect(jsonPath("$.recordsFiltered").value(5))
@@ -134,6 +139,51 @@ public class DashboardProductControllerTest extends ControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    public void testDataUpcomingAndPastByEventDate() throws Exception {
+        LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
+        Event past = this.createEventBetween("Old gala", now.minusDays(10), now.minusDays(10).plusHours(4));
+        Event soon = this.createEventBetween("Lunch lecture", now.plusDays(2), now.plusDays(2).plusHours(1));
+        Event later = this.createEventBetween("Symposium", now.plusMonths(2), now.plusMonths(2).plusHours(8));
+        this.createProductForEvent("Gala ticket", past);
+        this.createProductForEvent("Lunch ticket", soon);
+        this.createProductForEvent("Symposium ticket", later);
+        this.createProductWith("Loose product", 1d, 0, 0, null);
+
+        // Upcoming: products of events that have not ended, soonest event first (as the page asks for it).
+        mockMvc.perform(get("/administrator/products/data").param("period", "upcoming")
+                        .param("order[0][column]", "1").param("order[0][dir]", "asc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.recordsFiltered").value(2))
+                .andExpect(jsonPath("$.data[0].title").value("Lunch ticket"))
+                .andExpect(jsonPath("$.data[0].eventTitle").value("Lunch lecture"))
+                .andExpect(jsonPath("$.data[0].eventTiming").value("Within a week"))
+                .andExpect(jsonPath("$.data[1].title").value("Symposium ticket"));
+
+        // Past: products of ended events.
+        mockMvc.perform(get("/administrator/products/data").param("period", "past"))
+                .andExpect(jsonPath("$.recordsFiltered").value(1))
+                .andExpect(jsonPath("$.data[0].title").value("Gala ticket"));
+
+        // All: also the product without an event.
+        mockMvc.perform(get("/administrator/products/data").param("period", "all"))
+                .andExpect(jsonPath("$.recordsFiltered").value(4));
+    }
+
+    private Event createEventBetween(String title, LocalDateTime start, LocalDateTime ending) {
+        Event event = this.createEvent();
+        event.setTitle(title);
+        event.setStart(start);
+        event.setEnding(ending);
+        return eventRepository.saveAndFlush(event);
+    }
+
+    private Product createProductForEvent(String title, Event event) {
+        Product product = this.createProductWith(title, 5d, 0, 0, null);
+        product.setEvent(event);
+        return productRepository.saveAndFlush(product);
+    }
+
     private Product createProductWith(String title, double cost, int sold, int reserved, Integer maxSold) {
         Product product = this.createProduct();
         product.setTitle(title);
@@ -153,6 +203,24 @@ public class DashboardProductControllerTest extends ControllerTest {
                 .andExpect(status().is2xxSuccessful())
                 .andExpect(view().name("admin/products/view"))
                 .andExpect(model().attribute("product", product));
+    }
+
+    @Test
+    public void testProductPagesShowTabsAndEvent() throws Exception {
+        Event event = this.createEvent();
+        Product product = this.createProduct();
+        product.setEvent(event);
+        // As loaded from the database (the edit page checks whether it has child products).
+        product.setChildProducts(new java.util.ArrayList<>());
+        productRepository.saveAndFlush(product);
+
+        // Details, edit and sold tickets share a header with tabs and a link to the product's event.
+        for (String page : new String[] {"view", "edit", "overview"}) {
+            mockMvc.perform(get("/administrator/products/" + page + "/" + product.getKey()))
+                    .andExpect(status().is2xxSuccessful())
+                    .andExpect(content().string(containsString("Sold tickets")))
+                    .andExpect(content().string(containsString("/administrator/events/view/" + event.getKey())));
+        }
     }
 
     @Test
@@ -458,6 +526,45 @@ public class DashboardProductControllerTest extends ControllerTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/administrator/products/view/" + product.getKey()))
                 .andExpect(flash().attribute("success", "Product changes have been saved!"));
+    }
+
+    @Test
+    public void testEditFromEventReturnsToTheEvent() throws Exception {
+        Product product = this.createProduct();
+        productRepository.saveAndFlush(product);
+        Event event = this.createEvent();
+
+        mockMvc.perform(get("/administrator/products/edit/" + product.getKey()).param("returnTo", event.getKey()))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("returnToEvent", event));
+
+        mockMvc.perform(post("/administrator/products/edit/" + product.getKey())
+                                .param("title", "Product")
+                                .param("sellStart", "2018-01-02T16:00")
+                                .param("sellEnd", "2018-01-02T17:00")
+                                .param("cost", "1.50")
+                                .param("maxSoldPerCustomer", "1")
+                                .param("returnTo", event.getKey()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/administrator/events/edit/" + event.getKey()))
+                .andExpect(flash().attribute("success", "Ticket \"Product\" has been saved."));
+    }
+
+    @Test
+    public void testEditIgnoresUnknownReturnTo() throws Exception {
+        Product product = this.createProduct();
+        productRepository.saveAndFlush(product);
+
+        // Only an existing event's key is followed, so returnTo can't send people elsewhere.
+        mockMvc.perform(post("/administrator/products/edit/" + product.getKey())
+                                .param("title", "Product")
+                                .param("sellStart", "2018-01-02T16:00")
+                                .param("sellEnd", "2018-01-02T17:00")
+                                .param("cost", "1.50")
+                                .param("maxSoldPerCustomer", "1")
+                                .param("returnTo", "//evil.example"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/administrator/products/view/" + product.getKey()));
     }
 
     @Test

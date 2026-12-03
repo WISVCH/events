@@ -54,7 +54,6 @@
                         <th>Name</th>
                         <th>E-mail</th>
                         <th>WISVCH Sub</th>
-                        <th>Actions</th>
                     </tr>
                     </thead>
                     <!-- Rows are loaded page by page from /administrator/customers/data (DataTables server-side mode). -->
@@ -91,15 +90,9 @@
             return html;
         }
 
-        function actionButtons(row) {
-            var key = encodeURIComponent(row.key);
-            return '<div class="text-nowrap">' +
-                '<a href="' + customersUrl + 'edit/' + key + '" class="btn btn-sm btn-info" title="Edit" aria-label="Edit"><i class="fas fa-fw fa-edit"></i></a>' +
-                '<a href="' + customersUrl + 'delete/' + key + '" ' +
-                'data-confirm-delete="' + escapeHtml('Are you sure you want to delete  ' + row.name + ' ?') + '" ' +
-                'onclick="if (!confirm(this.getAttribute(\'data-confirm-delete\'))) return false" ' +
-                'class="btn btn-sm btn-danger ml-2" title="Delete" aria-label="Delete"><i class="far fa-fw fa-trash-alt"></i></a>' +
-                '</div>';
+        function nameLink(row) {
+            return '<a class="text-reset" href="' + customersUrl + 'view/' + encodeURIComponent(row.key) + '/">' +
+                escapeHtml(row.name) + '</a>';
         }
 
         var table = $('#customerTable');
@@ -125,16 +118,13 @@
                 [0, "asc"]
             ],
             columns: [
-                {data: 'name', render: $.fn.dataTable.render.text()},
+                {data: 'name', render: function (data, type, row) { return nameLink(row); }},
                 {data: 'email', render: $.fn.dataTable.render.text()},
-                {data: null, orderable: false, render: function (data, type, row) { return subCell(row); }},
-                {data: null, orderable: false, render: function (data, type, row) { return actionButtons(row); }}
-            ],
-            columnDefs: [
-                {width: "100px", targets: 3}
+                {data: null, orderable: false, render: function (data, type, row) { return subCell(row); }}
             ],
             createdRow: function (row, data) {
-                $(row).attr('data-key', data.key);
+                // Every row opens the customer.
+                $(row).attr('data-key', data.key).css('cursor', 'pointer');
             },
             drawCallback: function () {
                 table.find('[data-toggle="tooltip"]').tooltip();

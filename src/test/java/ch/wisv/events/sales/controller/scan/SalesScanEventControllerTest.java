@@ -1,6 +1,7 @@
 package ch.wisv.events.sales.controller.scan;
 
 import ch.wisv.events.ControllerTest;
+import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.EventsApplicationTest;
 import java.util.UUID;
 import org.junit.Test;
@@ -36,6 +37,15 @@ public class SalesScanEventControllerTest extends ControllerTest {
     public void testScannerEventNotExists() throws Exception {
         mockMvc.perform(get("/sales/scan/event/" + UUID.randomUUID() + "/barcode"))
                 .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/sales/scan"));
+    }
+
+    @Test
+    public void testScannerUnknownMethod() throws Exception {
+        Event event = this.createEvent();
+
+        // The view name is built from the URL, so only the three scan pages are allowed.
+        mockMvc.perform(get("/sales/scan/event/" + event.getKey() + "/nope"))
                 .andExpect(redirectedUrl("/sales/scan"));
     }
 }

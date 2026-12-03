@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -121,7 +122,8 @@ public class SalesStatsController {
             order.setOwner(null);
             order.setChPaymentsReference(null);
             order.setPaymentMethod(null);
-        }).collect(Collectors.toList());
+        }).sorted(Comparator.comparing(Order::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                .collect(Collectors.toList());
 
         double moneyEarned = 0.0;
         int ticketsSold = 0;

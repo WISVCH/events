@@ -417,3 +417,31 @@ h1 .badge-info, h1 .badge-primary {
     opacity: 0.4;
     transition: opacity 0.15s ease-in-out;
 }
+
+/* Order status badges (orders overview and order page). */
+.order-status { color: #fff; background-color: #6c757d; }
+.order-status-paid { background-color: #3d9a3d; }
+.order-status-reservation, .order-status-pending { color: #000; background-color: #FBBB21; }
+.order-status-rejected, .order-status-error { background-color: #ef4545; }
+
+/* Event editor: the save bar stays at the bottom of the screen while scrolling. */
+.save-bar { position: sticky; bottom: 0; z-index: 10; box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.08); }
+
+/* Upcoming / Past / All switch above the events and products overviews: the chosen option is navy, the others
+   outlined, so the switch reads as one control and doesn't compete with the page's main buttons. The theme gives
+   every focused or hovered button a white background with !important, so these rules need it too. */
+.period-filter .btn,
+.period-filter .btn:hover,
+.period-filter .btn:focus {
+    background-color: #ffffff !important;
+    border-color: #1e274a !important;
+    color: #1e274a !important;
+    box-shadow: none !important;
+}
+.period-filter .btn:hover { background-color: #e7ebf1 !important; }
+.period-filter .btn.active,
+.period-filter .btn.active:hover,
+.period-filter .btn.active:focus {
+    background-color: #1e274a !important;
+    color: #ffffff !important;
+}

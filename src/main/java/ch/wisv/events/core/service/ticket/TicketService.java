@@ -4,8 +4,10 @@ import ch.wisv.events.core.exception.normal.TicketNotFoundException;
 import ch.wisv.events.core.exception.normal.TicketNotTransferableException;
 import ch.wisv.events.core.exception.normal.TicketPassFailedException;
 import ch.wisv.events.core.model.customer.Customer;
+import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.order.Order;
 import ch.wisv.events.core.model.product.Product;
+import ch.wisv.events.core.model.ticket.CheckInCount;
 import ch.wisv.events.core.model.ticket.Ticket;
 import ch.wisv.events.core.model.ticket.TicketStatus;
 import com.google.zxing.WriterException;
@@ -150,4 +152,23 @@ public interface TicketService {
      * @throws TicketPassFailedException when pass is not generated
      */
     String getGooglePass(Ticket ticket) throws TicketPassFailedException;
+
+    /**
+     * Find tickets of an event by (part of) the holder's name, at most 20.
+     *
+     * @param event of type Event
+     * @param name  part of the name, case-insensitive
+     *
+     * @return List of Ticket, by holder name; empty for a blank name
+     */
+    List<Ticket> searchByEventAndOwnerName(Event event, String name);
+
+    /**
+     * How many tickets of an event are checked in.
+     *
+     * @param event of type Event
+     *
+     * @return CheckInCount
+     */
+    CheckInCount getCheckInCount(Event event);
 }

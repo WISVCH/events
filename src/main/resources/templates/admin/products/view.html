@@ -39,11 +39,7 @@
         <nav th:replace="~{admin/sidebar :: sidebar}"></nav>
 
         <main class="col-sm-9 ml-sm-auto col-md-10 p-5" role="main">
-            <h1>[[${product.getTitle()}]]
-                <a class="badge badge-info" th:href="@{'/administrator/products/edit/' + ${product.getKey()} +'/'}">
-                    <i class="fa fa-edit" aria-hidden="true"></i> Edit
-                </a>
-            </h1>
+            <div th:replace="~{admin/products/hub :: nav(${product}, 'details')}"></div>
 
             <div th:replace="~{fragments/messages :: messages}"></div>
 
@@ -72,14 +68,14 @@
                                         <div class="form-group col-6">
                                             <label>Starting time
                                                 <input type="text" class="form-control-plaintext"
-                                                       th:value="${product.getSellStart()}"
+                                                       th:value="${#fmt.dateTime(product.getSellStart())}"
                                                        readonly>
                                             </label>
                                         </div>
                                         <div class="form-group col-6">
                                             <label>Ending time
                                                 <input type="text" class="form-control-plaintext"
-                                                       th:value="${product.getSellEnd()}"
+                                                       th:value="${#fmt.dateTime(product.getSellEnd())}"
                                                        readonly>
                                             </label>
                                         </div>
@@ -186,6 +182,20 @@
                                 </tr>
                                 </tbody>
                             </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col">
+                    <div class="card mt-3">
+                        <div class="card-body">
+                            <a th:href="@{'/administrator/products/delete/' + ${product.getKey()}}"
+                               th:data-confirm-delete="|Are you sure you want to delete  ${product.title} ?|"
+                               onclick="if (!confirm(this.getAttribute('data-confirm-delete'))) return false"
+                               class="btn btn-danger">
+                                <i class="far fa-trash-alt"></i> Delete product
+                            </a>
                         </div>
                     </div>
                 </div>
