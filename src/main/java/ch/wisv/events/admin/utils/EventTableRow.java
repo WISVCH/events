@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
  * @param title            event title (plain text; the page escapes it)
  * @param start            start date-time, e.g. "Sat 1 Aug 2027, 09:00" ({@link Formats#dateTime})
  * @param timing           "Now" while the event runs, "Today" or "Within a week" before it starts, otherwise empty
- * @param status           publication status as printed before (enum name)
+ * @param status           publication status, e.g. "Not published" ({@link ch.wisv.events.core.model.event.EventStatus#getDisplayName})
  * @param organizedBy      display name of the organizing committee
  * @param sold             tickets sold
  * @param target           target number of attendees
@@ -37,7 +37,7 @@ public record EventTableRow(
                 row.title(),
                 Formats.FMT.dateTime(row.start()),
                 timing(row.start(), row.ending(), now),
-                row.published() == null ? "" : row.published().name(),
+                row.published() == null ? "" : row.published().getDisplayName(),
                 row.organizedBy() == null ? "" : row.organizedBy().getName(),
                 row.sold(),
                 row.target(),

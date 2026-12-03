@@ -47,8 +47,10 @@
             <th:block th:if="${event.getId() != null}">
                 <div th:replace="~{admin/events/hub :: nav(${event}, 'edit')}"></div>
             </th:block>
-            <h1><span th:text="${event.getId() == null} ? 'New event' : 'Edit details'">New event</span>
-                <div class="dropdown float-right">
+            <!-- An existing event already has its title in the header above; a new one gets "New event". -->
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h1 class="mb-0" th:if="${event.getId() == null}">New event</h1>
+                <div class="dropdown ml-auto">
                     <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton"
                             data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                         Templates
@@ -63,7 +65,7 @@
                         </div>
                     </div>
                 </div>
-            </h1>
+            </div>
 
             <div th:replace="~{fragments/messages :: messages}"></div>
 

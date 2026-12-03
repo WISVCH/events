@@ -71,7 +71,7 @@ public class DashboardEventControllerTest extends ControllerTest {
                 .andExpect(jsonPath("$.data[1].target").value(100))
                 .andExpect(jsonPath("$.data[1].soldProgress").value(8.0))
                 .andExpect(jsonPath("$.data[1].reservedProgress").value(3.0))
-                .andExpect(jsonPath("$.data[1].status").value("NOT_PUBLISHED"))
+                .andExpect(jsonPath("$.data[1].status").value("Not published"))
                 .andExpect(jsonPath("$.data[1].organizedBy").value("Beheer"))
                 .andExpect(jsonPath("$.data[1].start").value(Formats.FMT.dateTime(event.getStart())));
     }
