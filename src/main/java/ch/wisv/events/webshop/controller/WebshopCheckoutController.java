@@ -79,6 +79,7 @@ public class WebshopCheckoutController extends WebshopController {
 
             Order order = orderService.createOrderByOrderProductDto(orderProductDto);
             order.setCreatedBy(USERNAME_ORDER_CREATED);
+            orderValidationService.assertOrderIsOpenToBuyers(order);
             orderValidationService.assertOrderIsValid(order);
             orderService.create(order);
 

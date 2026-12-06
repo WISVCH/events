@@ -4,6 +4,7 @@ import ch.wisv.events.utils.Formats;
 import ch.wisv.events.ControllerTest;
 import ch.wisv.events.EventsApplicationTest;
 import ch.wisv.events.core.model.event.Event;
+import ch.wisv.events.core.model.event.EventStatus;
 import ch.wisv.events.core.model.product.Product;
 import ch.wisv.events.utils.LdapGroup;
 import com.google.common.collect.ImmutableList;
@@ -266,6 +267,30 @@ public class DashboardEventControllerTest extends ControllerTest {
                 .andExpect(model().attribute("event", event))
                 .andExpect(model().attributeExists("attendance", "revenue"))
                 .andExpect(content().string(containsString("nav-tabs")));
+    }
+
+    @Test
+    public void testViewLinkOnlyEventOffersLink() throws Exception {
+        Event event = this.createEvent();
+        event.setPublished(EventStatus.UNLISTED);
+        eventRepository.saveAndFlush(event);
+
+        mockMvc.perform(get("/administrator/events/view/" + event.getKey()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Link only")))
+                .andExpect(content().string(containsString("Copy link")))
+                .andExpect(content().string(containsString("View in webshop")));
+    }
+
+    @Test
+    public void testViewNotPublishedEventHasNoWebshopLink() throws Exception {
+        Event event = this.createEvent();
+
+        mockMvc.perform(get("/administrator/events/view/" + event.getKey()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Buyers cannot open this event")))
+                .andExpect(content().string(not(containsString("Copy link"))))
+                .andExpect(content().string(not(containsString("View in webshop"))));
     }
 
     @Test
@@ -574,6 +599,27 @@ public class DashboardEventControllerTest extends ControllerTest {
         assertEquals(LocalDateTime.of(2018,1,1,11,0), test.getEnding());
         assertEquals(Integer.valueOf(100), test.getMaxSold());
         assertEquals(Integer.valueOf(100), test.getTarget());
+    }
+
+    @Test
+    public void testEditPostLinkOnly() throws Exception {
+        Event event = this.createEvent();
+
+        mockMvc.perform(MockMvcRequestBuilders.multipart("/administrator/events/edit/" + event.getKey())
+                                .file(new MockMultipartFile("file", "orig", null, new byte[0]))
+                                .param("title", "Symposium")
+                                .param("shortDescription", "Short description of Symposium")
+                                .param("description", "Description of Symposium")
+                                .param("start", "2018-01-01T10:00")
+                                .param("ending", "2018-01-01T11:00")
+                                .param("target", "100")
+                                .param("maxSold", "100")
+                                .param("published", "UNLISTED")
+                                .sessionAttr("event", new Event()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("success", "Event changes saved!"));
+
+        assertEquals(EventStatus.UNLISTED, eventService.getByKey(event.getKey()).getPublished());
     }
 
     @Test

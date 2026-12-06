@@ -3,6 +3,7 @@ package ch.wisv.events.webshop.controller;
 import ch.wisv.events.ControllerTest;
 import ch.wisv.events.EventsApplicationTest;
 import ch.wisv.events.core.model.event.Event;
+import ch.wisv.events.core.model.event.EventStatus;
 import ch.wisv.events.core.model.order.Order;
 import ch.wisv.events.core.model.order.OrderProductDto;
 import ch.wisv.events.core.model.order.OrderStatus;
@@ -35,6 +36,7 @@ public class WebshopCheckoutControllerTest extends ControllerTest {
     public void testCheckoutShoppingBasket() throws Exception {
         Product product = new Product("test", "test ticket", 1.33d, VatRate.VAT_HIGH, 100, LocalDateTime.now().minusHours(1), LocalDateTime.now().plusHours(1));
         productRepository.saveAndFlush(product);
+        createEventSelling(EventStatus.PUBLISHED, product);
 
         mockMvc.perform(
                 post("/checkout")
@@ -83,6 +85,7 @@ public class WebshopCheckoutControllerTest extends ControllerTest {
 
         Product product2 = new Product("test", "test ticket", 1.33d, VatRate.VAT_HIGH, null, LocalDateTime.now(), LocalDateTime.now());
         productRepository.saveAndFlush(product2);
+        createEventSelling(EventStatus.PUBLISHED, product, product2);
 
         mockMvc.perform(
                 post("/checkout")
@@ -103,6 +106,7 @@ public class WebshopCheckoutControllerTest extends ControllerTest {
 
         Product product2 = new Product("test", "test ticket", 1.33d, VatRate.VAT_HIGH, 10, LocalDateTime.now().minusHours(1), LocalDateTime.now().plusHours(1));
         productRepository.saveAndFlush(product2);
+        createEventSelling(EventStatus.PUBLISHED, product, product2);
 
         mockMvc.perform(
                 post("/checkout")
@@ -131,6 +135,7 @@ public class WebshopCheckoutControllerTest extends ControllerTest {
                 LocalDateTime.now().plusDays(2),
                 "short description"
         );
+        event.setPublished(EventStatus.PUBLISHED);
         event.addProduct(product);
         eventService.create(event);
 
@@ -156,6 +161,91 @@ public class WebshopCheckoutControllerTest extends ControllerTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/"))
                 .andExpect(flash().attribute("error", "Product with key 123-345-567 not found!"));
+    }
+
+    @Test
+    public void testCheckoutShoppingBasketLinkOnlyEvent() throws Exception {
+        Product product = new Product("test", "test ticket", 1.33d, VatRate.VAT_HIGH, 100, LocalDateTime.now().minusHours(1), LocalDateTime.now().plusHours(1));
+        productRepository.saveAndFlush(product);
+        createEventSelling(EventStatus.UNLISTED, product);
+
+        mockMvc.perform(
+                post("/checkout")
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("products['" + product.getKey() + "']", "1")
+                        .param("agreedGTC", "True")
+                        .sessionAttr("orderProduct", new OrderProductDto()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("/checkout/*"));
+
+        assertEquals(1, orderRepository.findAll().size());
+    }
+
+    @Test
+    public void testCheckoutShoppingBasketNotPublishedEvent() throws Exception {
+        assertCheckoutRefusedForEventStatus(EventStatus.NOT_PUBLISHED);
+    }
+
+    @Test
+    public void testCheckoutShoppingBasketConceptEvent() throws Exception {
+        assertCheckoutRefusedForEventStatus(EventStatus.CONCEPT);
+    }
+
+    @Test
+    public void testCheckoutShoppingBasketProductWithoutEvent() throws Exception {
+        Product product = new Product("Loose ticket", "test ticket", 1.33d, VatRate.VAT_HIGH, 100, LocalDateTime.now().minusHours(1), LocalDateTime.now().plusHours(1));
+        productRepository.saveAndFlush(product);
+
+        mockMvc.perform(
+                post("/checkout")
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("products['" + product.getKey() + "']", "1")
+                        .param("agreedGTC", "True")
+                        .sessionAttr("orderProduct", new OrderProductDto()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/"))
+                .andExpect(flash().attribute("error", "Loose ticket is not available"));
+
+        assertEquals(0, orderRepository.findAll().size());
+    }
+
+    private void assertCheckoutRefusedForEventStatus(EventStatus eventStatus) throws Exception {
+        Product product = new Product("Hidden ticket", "test ticket", 1.33d, VatRate.VAT_HIGH, 100, LocalDateTime.now().minusHours(1), LocalDateTime.now().plusHours(1));
+        productRepository.saveAndFlush(product);
+        createEventSelling(eventStatus, product);
+
+        mockMvc.perform(
+                post("/checkout")
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("products['" + product.getKey() + "']", "1")
+                        .param("agreedGTC", "True")
+                        .sessionAttr("orderProduct", new OrderProductDto()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/"))
+                .andExpect(flash().attribute("error", "Hidden ticket is not available"));
+
+        assertEquals(0, orderRepository.findAll().size());
+    }
+
+    private Event createEventSelling(EventStatus eventStatus, Product... products) throws Exception {
+        Event event = new Event(
+                "title event",
+                "description",
+                "location",
+                10,
+                null,
+                "",
+                LocalDateTime.now().plusDays(1),
+                LocalDateTime.now().plusDays(2),
+                "short description"
+        );
+        event.setPublished(eventStatus);
+        for (Product product : products) {
+            event.addProduct(product);
+        }
+        eventService.create(event);
+
+        return event;
     }
 
     @Test

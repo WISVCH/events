@@ -4,6 +4,7 @@ import ch.wisv.events.MockitoTest;
 import ch.wisv.events.core.exception.normal.EventNotFoundException;
 import ch.wisv.events.core.model.customer.Customer;
 import ch.wisv.events.core.model.event.Event;
+import ch.wisv.events.core.model.event.EventStatus;
 import ch.wisv.events.core.model.order.*;
 import ch.wisv.events.core.model.product.Product;
 import ch.wisv.events.core.repository.EventRepository;
@@ -279,4 +280,24 @@ public class SalesServiceTest extends MockitoTest {
         assertFalse(salesService.hasAccessToEvent(customer, event));
     }
 
+
+    /**
+     * Sales and scanning show link-only and unpublished events, but not concepts.
+     */
+    @Test
+    public void testSalesVisibleStatuses() {
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                "admin",
+                "n/a",
+                Collections.singletonList(new SimpleGrantedAuthority("ROLE_ADMIN"))
+        ));
+
+        salesService.getAllGrantedEventByCustomer(mock(Customer.class));
+
+        verify(eventRepository).findAllSalesVisibleEvents(any(LocalDateTime.class), argThat(statuses ->
+                statuses.contains(EventStatus.PUBLISHED)
+                        && statuses.contains(EventStatus.UNLISTED)
+                        && statuses.contains(EventStatus.NOT_PUBLISHED)
+                        && !statuses.contains(EventStatus.CONCEPT)));
+    }
 }

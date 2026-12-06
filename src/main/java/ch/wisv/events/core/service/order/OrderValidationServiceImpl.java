@@ -80,6 +80,29 @@ public class OrderValidationServiceImpl implements OrderValidationService {
     }
 
     /**
+     * Assert that every product in an Order may be bought in the webshop.
+     *
+     * @param order of type Order
+     *
+     * @throws OrderInvalidException when a product does not belong to a published or link-only event
+     */
+    @Override
+    public void assertOrderIsOpenToBuyers(Order order) throws OrderInvalidException {
+        for (OrderProduct orderProduct : order.getOrderProducts()) {
+            Product product = orderProduct.getProduct();
+            try {
+                if (eventService.getByProduct(product).getPublished().isOpenToBuyers()) {
+                    continue;
+                }
+            } catch (EventNotFoundException ignored) {
+                // A product without an event is never shown in the webshop, so it cannot be bought there either.
+            }
+
+            throw new OrderInvalidException(product.getTitle() + " is not available");
+        }
+    }
+
+    /**
      * Assert if an Order is valid of a given Customer.
      *
      * @param order    of type Order
