@@ -283,14 +283,15 @@ public class DashboardEventControllerTest extends ControllerTest {
     }
 
     @Test
-    public void testViewNotPublishedEventHasNoWebshopLink() throws Exception {
+    public void testViewNotPublishedEventHasPreviewLinkOnly() throws Exception {
         Event event = this.createEvent();
 
         mockMvc.perform(get("/administrator/events/view/" + event.getKey()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Buyers cannot open this event")))
                 .andExpect(content().string(not(containsString("Copy link"))))
-                .andExpect(content().string(not(containsString("View in webshop"))));
+                .andExpect(content().string(not(containsString("View in webshop"))))
+                .andExpect(content().string(containsString("Preview in webshop")));
     }
 
     @Test

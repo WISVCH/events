@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasProperty;
@@ -18,6 +19,9 @@ import static org.hamcrest.Matchers.not;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -32,6 +36,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(classes = EventsApplicationTest.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 public class WebshopIndexControllerTest extends ControllerTest {
+
+    private static final String NOINDEX = "name=\"robots\" content=\"noindex\"";
 
     @Test
     public void testIndex() throws Exception {
@@ -203,6 +209,71 @@ public class WebshopIndexControllerTest extends ControllerTest {
     @Test
     public void testEventPageNotFound() throws Exception {
         assertEventPageNotAvailable("does-not-exist");
+    }
+
+    @Test
+    public void testEventPagePublishedIsIndexable() throws Exception {
+        Event event = createEventOnSale(EventStatus.PUBLISHED);
+
+        mockMvc.perform(get("/" + event.getKey()))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("preview", false))
+                .andExpect(content().string(not(containsString(NOINDEX))));
+    }
+
+    @Test
+    public void testEventPageLinkOnlyIsNotIndexed() throws Exception {
+        Event event = createEventOnSale(EventStatus.UNLISTED);
+
+        mockMvc.perform(get("/" + event.getKey()))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("preview", false))
+                .andExpect(content().string(containsString(NOINDEX)))
+                .andExpect(content().string(containsString("btn-shopping-basket")));
+    }
+
+    @Test
+    public void testEventPageNotPublishedPreviewForAdmin() throws Exception {
+        Event event = createEventOnSale(EventStatus.NOT_PUBLISHED);
+
+        asUserWithRole("ROLE_ADMIN", () -> mockMvc.perform(get("/" + event.getKey()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("webshop/event"))
+                .andExpect(model().attribute("preview", true))
+                .andExpect(content().string(containsString("Preview for admins.")))
+                .andExpect(content().string(containsString(NOINDEX)))
+                .andExpect(content().string(not(containsString("btn-shopping-basket")))));
+    }
+
+    @Test
+    public void testEventPageConceptPreviewForAdmin() throws Exception {
+        Event event = createEventOnSale(EventStatus.CONCEPT);
+
+        asUserWithRole("ROLE_ADMIN", () -> mockMvc.perform(get("/" + event.getKey()))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("preview", true)));
+    }
+
+    @Test
+    public void testEventPageNotPublishedNoPreviewForOtherUsers() throws Exception {
+        Event event = createEventOnSale(EventStatus.NOT_PUBLISHED);
+
+        asUserWithRole("ROLE_COMMITTEE", () -> assertEventPageNotAvailable(event.getKey()));
+    }
+
+    /** Runs a request as a logged-in user with the given role. Tests run without the security filter chain. */
+    private void asUserWithRole(String role, ThrowingRunnable request) throws Exception {
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                "user", "n/a", List.of(new SimpleGrantedAuthority("ROLE_USER"), new SimpleGrantedAuthority(role))));
+        try {
+            request.run();
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    private interface ThrowingRunnable {
+        void run() throws Exception;
     }
 
     private void assertEventPageNotAvailable(String key) throws Exception {

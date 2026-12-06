@@ -25,9 +25,14 @@
                 <i class="fas fa-external-link-alt fa-fw"></i> View in webshop
             </a>
         </div>
-        <span th:unless="${event.getPublished().isOpenToBuyers()}" class="text-muted">
-            Buyers cannot open this event. Choose Published or Link only to open ticket sales.
-        </span>
+        <div th:unless="${event.getPublished().isOpenToBuyers()}" class="d-flex align-items-center">
+            <span class="text-muted mr-3">Buyers cannot open this event.</span>
+            <a class="btn btn-secondary" target="_blank" rel="noopener"
+               th:href="@{/{key}(key=${event.getKey()})}"
+               title="Only admins can open the event page while buyers cannot">
+                <i class="fas fa-eye fa-fw"></i> Preview in webshop
+            </a>
+        </div>
     </div>
     <script th:if="${event.getPublished().isOpenToBuyers()}">
         document.querySelectorAll('.js-copy-event-link').forEach(function (button) {

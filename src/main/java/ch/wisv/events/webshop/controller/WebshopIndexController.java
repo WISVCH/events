@@ -12,6 +12,8 @@ import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,6 +32,9 @@ public class WebshopIndexController extends WebshopController {
 
     /** Error message when an event does not exist or is not open to buyers. */
     static final String ERROR_MESSAGE_EVENT_NOT_AVAILABLE = "This event does not exist or is not available.";
+
+    /** Model attr preview: true when an admin views an event that buyers cannot open. */
+    static final String MODEL_ATTR_PREVIEW = "preview";
 
     /** Model attr event. */
     private static final String MODEL_ATTR_EVENT = "event";
@@ -115,9 +120,11 @@ public class WebshopIndexController extends WebshopController {
     public String index(Model model, RedirectAttributes redirect, @PathVariable String key) {
         try {
             Event event = eventService.getByKey(key);
-            if (!event.getPublished().isOpenToBuyers()) {
+            boolean preview = !event.getPublished().isOpenToBuyers();
+            if (preview && !currentUserIsAdmin()) {
                 return redirectEventNotAvailable(redirect);
             }
+            model.addAttribute(MODEL_ATTR_PREVIEW, preview);
             model.addAttribute(MODEL_ATTR_CUSTOMER, authenticationService.getCurrentCustomer());
             webshopService.filterEventProductNotSalable(event);
             model.addAttribute(MODEL_ATTR_EVENT, event);
@@ -129,6 +136,18 @@ public class WebshopIndexController extends WebshopController {
         } catch (EventNotFoundException e) {
             return redirectEventNotAvailable(redirect);
         }
+    }
+
+    /**
+     * Whether the current user is an admin. Admins may preview events that buyers cannot open.
+     *
+     * @return true if the current user has ROLE_ADMIN
+     */
+    private boolean currentUserIsAdmin() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
     }
 
     /**
