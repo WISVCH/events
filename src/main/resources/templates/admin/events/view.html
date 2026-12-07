@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -28,9 +28,6 @@
     <link th:href="@{/css/wisvch-dashboard.css}" rel="stylesheet">
 
     <link rel="stylesheet" th:href="@{/webjars/font-awesome/css/all.min.css}">
-    <link rel="stylesheet" th:href="@{/webjars/trumbowyg/dist/ui/trumbowyg.min.css}">
-    <link rel="stylesheet" th:href="@{/webjars/trumbowyg/dist/plugins/table/ui/trumbowyg.table.min.css}">
-    <link th:href="@{/css/wisvch-trumbowyg.css}" rel="stylesheet">
 </head>
 
 <body>
@@ -42,13 +39,40 @@
         <nav th:replace="~{admin/sidebar :: sidebar}"></nav>
 
         <main class="col-sm-9 ml-sm-auto col-md-10 p-5" role="main">
-            <h1>[[${event.getTitle()}]]
-                <a class="badge badge-info" th:href="@{'/administrator/events/edit/' + ${event.getKey()} + '/'}">
-                    <i class="fa fa-edit" aria-hidden="true"></i> Edit
-                </a>
-            </h1>
+            <div th:replace="~{admin/events/hub :: nav(${event}, 'details')}"></div>
 
             <div th:replace="~{fragments/messages :: messages}"></div>
+
+            <!-- At a glance: the numbers people look up most. -->
+            <div class="row mb-4">
+                <div class="col-sm-6 col-lg-3 mb-3">
+                    <div class="card h-100"><div class="card-body">
+                        <small class="text-muted d-block">Tickets sold</small>
+                        <span class="h3" th:text="${event.getSold()}"></span>
+                        <small class="text-muted" th:if="${event.getMaxSold() != null}" th:text="'of ' + ${event.getMaxSold()}"></small>
+                        <small class="text-muted d-block" th:text="'Expected attendance: ' + ${event.getTarget()}"></small>
+                    </div></div>
+                </div>
+                <div class="col-sm-6 col-lg-3 mb-3">
+                    <div class="card h-100"><div class="card-body">
+                        <small class="text-muted d-block">Reserved, not yet paid</small>
+                        <span class="h3" th:text="${event.getReserved()}"></span>
+                    </div></div>
+                </div>
+                <div class="col-sm-6 col-lg-3 mb-3">
+                    <div class="card h-100"><div class="card-body">
+                        <small class="text-muted d-block">Checked in</small>
+                        <span class="h3" th:text="${attendance != null} ? ${attendance.getScannedCount()} : 0"></span>
+                        <small class="text-muted" th:if="${attendance != null}" th:text="'of ' + ${attendance.getTicketsCount()}"></small>
+                    </div></div>
+                </div>
+                <div class="col-sm-6 col-lg-3 mb-3">
+                    <div class="card h-100"><div class="card-body">
+                        <small class="text-muted d-block">Revenue</small>
+                        <span class="h3" th:text="${#fmt.money(revenue)}"></span>
+                    </div></div>
+                </div>
+            </div>
 
             <div class="row">
                 <div class="col">
@@ -58,23 +82,19 @@
                             <div class="row form">
                                 <div class="form-group col-12">
                                     <label>Short description
-                                        <input type="text" class="form-control"
+                                        <input type="text" class="form-control-plaintext"
                                                th:value="${event.getShortDescription()}"
                                                readonly>
                                     </label>
                                 </div>
                                 <div class="form-group col-12">
-                                    <label>Description
-                                        <textarea type="text" class="form-control" rows="5" style="height: 150px; display: none;"
-                                                  id="description_textarea"
-                                                  th:text="${event.getDescription()}"
-                                                  readonly></textarea>
-                                    </label>
-                                    <div id="description_trumbowyg"></div>
+                                    <label>Description</label>
+                                    <!-- Cleaned by HtmlSanitizer in the controller, shown as members see it. -->
+                                    <div class="border-left pl-3" th:utext="${eventDescription}"></div>
                                 </div>
                                 <div class="form-group col-12">
                                     <label>External Product URL
-                                        <input type="text" class="form-control"
+                                        <input type="text" class="form-control-plaintext"
                                                th:value="${event.getExternalProductUrl()}"
                                                readonly>
                                     </label>
@@ -88,15 +108,15 @@
                                     <div class="row">
                                         <div class="form-group col-6">
                                             <label>Starting time
-                                                <input type="text" class="form-control"
-                                                       th:value="${event.getStart().toString()}"
+                                                <input type="text" class="form-control-plaintext"
+                                                       th:value="${#fmt.dateTime(event.getStart())}"
                                                        readonly>
                                             </label>
                                         </div>
                                         <div class="form-group col-6">
                                             <label>Ending time
-                                                <input type="text" class="form-control"
-                                                       th:value="${event.getEnding().toString()}"
+                                                <input type="text" class="form-control-plaintext"
+                                                       th:value="${#fmt.dateTime(event.getEnding())}"
                                                        readonly>
                                             </label>
                                         </div>
@@ -104,7 +124,7 @@
                                 </div>
                                 <div class="form-group col-12">
                                     <label>Location
-                                        <input type="text" class="form-control"
+                                        <input type="text" class="form-control-plaintext"
                                                th:value="${event.getLocation()}"
                                                readonly>
                                     </label>
@@ -112,15 +132,15 @@
                                 <div class="col-12">
                                     <div class="row">
                                         <div class="form-group col-6">
-                                            <label>Target
-                                                <input type="number" class="form-control" min="0"
+                                            <label>Expected attendance
+                                                <input type="number" class="form-control-plaintext" min="0"
                                                        th:value="${event.getTarget()}"
                                                        readonly>
                                             </label>
                                         </div>
                                         <div class="form-group col-6">
-                                            <label>Limit
-                                                <input type="number" class="form-control"
+                                            <label>Maximum tickets
+                                                <input type="number" class="form-control-plaintext"
                                                        th:value="${event.getMaxSold()}"
                                                        readonly>
                                             </label>
@@ -138,14 +158,14 @@
                             <div class="row form">
                                 <div class="form-group col-12">
                                     <label>Status
-                                        <input type="text" class="form-control"
+                                        <input type="text" class="form-control-plaintext"
                                                th:value="${event.getPublished().getDisplayName()}"
                                                readonly>
                                     </label>
                                 </div>
                                 <div class="form-group col-12">
                                     <label>Organized by
-                                        <input type="text" class="form-control"
+                                        <input type="text" class="form-control-plaintext"
                                                th:value="${event.getOrganizedBy().getName()}"
                                                readonly>
                                     </label>
@@ -211,25 +231,5 @@
 <script src="https://cdn.jsdelivr.net/npm/devbridge-autocomplete@2.0.4/dist/jquery.autocomplete.min.js" integrity="sha384-uYmw6JhGLos1Jn0g0mdLGO7Z8VA1ILhRMtLEh0pHOFvwISqTG5myjCGqH+NwQZMx" crossorigin="anonymous"></script>
 <script th:src="@{/webjars/bootstrap/dist/js/bootstrap.min.js}"></script>
 <script th:src="@{/webjars/flatpickr/dist/flatpickr.min.js}"></script>
-<script th:src="@{/webjars/trumbowyg/dist/trumbowyg.min.js}"></script>
-<script th:src="@{/webjars/trumbowyg/dist/plugins/cleanpaste/trumbowyg.cleanpaste.min.js}"></script>
-<script th:src="@{/webjars/trumbowyg/dist/plugins/table/trumbowyg.table.min.js}"></script>
-<script th:src="@{/js/events/script.min.js}"></script>
-<script>
-    const description_textarea = $('#description_textarea')
-    const description_trumbowyg = $('#description_trumbowyg')
-    description_trumbowyg.trumbowyg({
-        btns: [
-            ['viewHTML'],
-            ['formatting'],
-            ['strong', 'em', 'del'],
-            ['link'],
-            ['unorderedList', 'orderedList'],
-            ['table'],
-            ['fullscreen']
-        ],
-    });
-    description_trumbowyg.trumbowyg('html', description_textarea.val());
-    description_trumbowyg.trumbowyg('disable');
-</script>
+<!-- No js/events/script.min.js here: it drives the edit form (product search, templates), which this page doesn't have. -->
 </body>

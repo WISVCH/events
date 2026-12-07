@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -29,6 +29,12 @@
 
     <link rel="stylesheet" th:href="@{/webjars/datatables/css/dataTables.bootstrap4.min.css}">
     <link rel="stylesheet" th:href="@{/webjars/font-awesome/css/all.min.css}">
+    <style>
+        /* Every row opens the product. */
+        #productTable tbody tr[data-key] {
+            cursor: pointer;
+        }
+    </style>
 </head>
 
 <body>
@@ -40,22 +46,29 @@
 
         <main class="col-sm-9 ml-sm-auto col-md-10 p-5" role="main">
             <h1>Products
-                <a class="badge badge-danger" th:href="@{/administrator/products/create}">
+                <a class="badge badge-primary" th:href="@{/administrator/products/create}">
                     <i class="fa fa-plus" aria-hidden="true"></i> New
                 </a>
             </h1>
 
             <div th:replace="~{fragments/messages :: messages}"></div>
 
+            <!-- By the date of the product's event, like the events overview. Products without an event are under All. -->
+            <div class="btn-group period-filter mb-3" role="group" aria-label="Which products to show" id="periodFilter">
+                <button type="button" class="btn active" data-period="upcoming" aria-pressed="true">Upcoming</button>
+                <button type="button" class="btn" data-period="past" aria-pressed="false">Past</button>
+                <button type="button" class="btn" data-period="all" aria-pressed="false">All</button>
+            </div>
+
             <div class="table-responsive">
                 <table class="table table-striped" id="productTable">
                     <thead class="thead-dark bg-primary">
                     <tr>
                         <th>Title</th>
+                        <th>Event</th>
                         <th>Cost</th>
-                        <th>Sold/Available</th>
+                        <th>Sold / maximum</th>
                         <th>Progress max sold</th>
-                        <th>Actions</th>
                     </tr>
                     </thead>
                     <!-- Rows are loaded page by page from /administrator/products/data (DataTables server-side mode). -->
@@ -85,7 +98,7 @@
         function stockBadges(row) {
             return '<span class="badge badge-success">' + escapeHtml('Sold: ' + row.totalSold) + '</span>\n' +
                 '<span class="badge badge-warning">' + escapeHtml('Reserved: ' + row.reserved) + '</span>\n' +
-                '<span class="badge badge-info">' + escapeHtml('Available: ' + row.maxSold) + '</span>';
+                '<span class="badge badge-info">' + escapeHtml('Maximum: ' + row.maxSold) + '</span>';
         }
 
         function progressBar(row) {
@@ -96,17 +109,48 @@
                 '</div>';
         }
 
-        function actionButtons(row) {
-            var key = encodeURIComponent(row.key);
-            return '<div class="btn-group" role="group" aria-label="...">' +
-                '<a href="' + productsUrl + 'edit/' + key + '" class="btn btn-sm btn-info"><i class="fas fa-fw fa-edit"></i></a>' +
-                '<a href="' + productsUrl + 'overview/' + key + '" class="btn btn-sm btn-success"><i class="fas fa-fw fa-ticket-alt"></i></a>' +
-                '<a href="' + productsUrl + 'delete/' + key + '" ' +
-                'data-confirm-delete="' + escapeHtml('Are you sure you want to delete  ' + row.title + ' ?') + '" ' +
-                'onclick="if (!confirm(this.getAttribute(\'data-confirm-delete\'))) return false" ' +
-                'class="btn btn-sm btn-danger"><i class="far fa-fw fa-trash-alt"></i></a>' +
-                '</div>';
+        function titleLink(row) {
+            return '<a class="text-reset" href="' + productsUrl + 'view/' + encodeURIComponent(row.key) + '/">' +
+                escapeHtml(row.title) + '</a>';
         }
+
+        var timingBadges = {'Now': 'badge-success', 'Today': 'badge-warning', 'Within a week': 'badge-info'};
+
+        function eventCell(row) {
+            if (!row.eventTitle) {
+                return '<span class="text-muted">No event</span>';
+            }
+            var html = escapeHtml(row.eventTitle) + '<br><small class="text-muted">' + escapeHtml(row.eventStart) + '</small>';
+            if (timingBadges[row.eventTiming]) {
+                html += ' <span class="badge ' + timingBadges[row.eventTiming] + '">' + escapeHtml(row.eventTiming) + '</span>';
+            }
+            return html;
+        }
+
+        // Upcoming products are sorted by the soonest event first, past and all products by the newest event first.
+        // (No double square brackets in this script: Thymeleaf would read them as an expression.)
+        function defaultOrder(period) {
+            var eventColumn = [1, period === 'upcoming' ? 'asc' : 'desc'];
+            return [eventColumn];
+        }
+
+        var period = 'upcoming';
+        try {
+            period = localStorage.getItem('adminProductsPeriod') || 'upcoming';
+        } catch (e) {
+            // No storage (e.g. a private window): start with upcoming products.
+        }
+        if (['upcoming', 'past', 'all'].indexOf(period) < 0) {
+            period = 'upcoming';
+        }
+
+        function showPeriodButtons() {
+            $('#periodFilter button').each(function () {
+                var active = $(this).data('period') === period;
+                $(this).toggleClass('active', active).attr('aria-pressed', active ? 'true' : 'false');
+            });
+        }
+        showPeriodButtons();
 
         var table = $('#productTable');
 
@@ -125,23 +169,25 @@
         var dataTable = table.DataTable({
             serverSide: true,
             processing: false,
-            ajax: {url: dataUrl},
+            ajax: {
+                url: dataUrl,
+                data: function (d) {
+                    d.period = period;
+                }
+            },
             pageLength: 50,
-            order: [
-                [0, "asc"]
-            ],
+            order: defaultOrder(period),
             columns: [
-                {data: 'title', render: $.fn.dataTable.render.text()},
+                {data: 'title', render: function (data, type, row) { return titleLink(row); }},
+                {data: 'eventStart', render: function (data, type, row) { return eventCell(row); }},
                 {data: 'cost', render: $.fn.dataTable.render.text()},
                 {data: null, orderable: false, render: function (data, type, row) { return stockBadges(row); }},
-                {data: null, orderable: false, render: function (data, type, row) { return progressBar(row); }},
-                {data: null, orderable: false, render: function (data, type, row) { return actionButtons(row); }}
+                {data: null, orderable: false, render: function (data, type, row) { return progressBar(row); }}
             ],
             columnDefs: [
-                {width: "60px", targets: 1},
-                {width: "240px", targets: 2},
-                {width: "180px", targets: 3},
-                {width: "120px", targets: 4}
+                {width: "60px", targets: 2},
+                {width: "240px", targets: 3},
+                {width: "180px", targets: 4}
             ],
             createdRow: function (row, data) {
                 $(row).attr('data-key', data.key);
@@ -166,7 +212,21 @@
             }, 300);
         });
 
-        table.find('tbody').on('click', 'tr td:not(:last-child)', function () {
+        $('#periodFilter button').on('click', function () {
+            period = $(this).data('period');
+            try {
+                localStorage.setItem('adminProductsPeriod', period);
+            } catch (e) {
+                // Not remembered; that's fine.
+            }
+            showPeriodButtons();
+            dataTable.order(defaultOrder(period)).page(0).draw();
+        });
+
+        table.find('tbody').on('click', 'tr td', function (e) {
+            if ($(e.target).closest('a').length) {
+                return; // the title link handles it (and supports opening in a new tab)
+            }
             var key = $(this).parent().attr('data-key');
             if (key) {
                 document.location = productsUrl + 'view/' + encodeURIComponent(key) + '/';

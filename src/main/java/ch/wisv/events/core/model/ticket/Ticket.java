@@ -37,7 +37,8 @@ public class Ticket {
     /**
      * Customer which owns the Ticket.
      */
-    @ManyToOne(cascade = {jakarta.persistence.CascadeType.ALL})
+    // No cascade: deleting a ticket (e.g. when an order is rejected) must never delete its order.
+    @ManyToOne
     public Order order;
 
     /**

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -43,8 +43,14 @@
         <nav th:replace="~{admin/sidebar :: sidebar}"></nav>
 
         <main class="col-sm-9 ml-sm-auto col-md-10 p-5" role="main">
-            <h1>Create/update event
-                <div class="dropdown float-right">
+            <!-- th:replace runs before th:if, so the condition sits on a wrapper. -->
+            <th:block th:if="${event.getId() != null}">
+                <div th:replace="~{admin/events/hub :: nav(${event}, 'edit')}"></div>
+            </th:block>
+            <!-- An existing event already has its title in the header above; a new one gets "New event". -->
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h1 class="mb-0" th:if="${event.getId() == null}">New event</h1>
+                <div class="dropdown ml-auto">
                     <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton"
                             data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                         Templates
@@ -59,7 +65,7 @@
                         </div>
                     </div>
                 </div>
-            </h1>
+            </div>
 
             <div th:replace="~{fragments/messages :: messages}"></div>
 
@@ -134,18 +140,19 @@
                                     <div class="col-12">
                                         <div class="row">
                                             <div class="form-group col-6">
-                                                <label>Target*
+                                                <label>Expected attendance*
                                                     <input type="number" class="form-control" required min="0"
                                                            th:field="*{target}"
                                                            th:value="${event.getTarget()}">
                                                 </label>
+                                                <small class="form-text text-muted">Used for the progress bars; it does not limit sales.</small>
                                             </div>
                                             <div class="form-group col-6">
-                                                <label>Limit</label>
+                                                <label>Maximum tickets</label>
                                                 <input type="number" class="form-control"
                                                        th:field="*{maxSold}"
                                                        th:value="${event.getMaxSold()}">
-                                                <small class="form-text text-muted">Leave blank for no limit.</small>
+                                                <small class="form-text text-muted">For all tickets of this event together. Leave blank for no limit.</small>
                                             </div>
                                         </div>
                                     </div>
@@ -216,7 +223,7 @@
                         <div class="card">
                             <h6 class="card-header">Products</h6>
                             <div class="card-body">
-                                <a href="#" class="btn btn-danger btn-block mb-4" data-toggle="modal"
+                                <a href="#" class="btn btn-primary btn-block mb-4" data-toggle="modal"
                                    data-target="#addProduct">
                                     Add product
                                 </a>
@@ -239,10 +246,24 @@
                                         <td colspan="2">No products added to this event.</td>
                                     </tr>
                                     <tr th:each="product : ${event.products}">
-                                        <td th:text="${product.getTitle()}"></td>
-                                        <td style='width: 40px;'>
-                                            <a class='btn btn-xs btn-danger remove-product text-white'
-                                               th:data-product-id="${product.getId()}">
+                                        <td>
+                                            <span th:text="${product.getTitle()}"></span>
+                                            <small class="d-block text-muted">
+                                                <span th:text="${product.getCost() > 0} ? ${#fmt.money(product.getCost())} : 'Free'"></span>
+                                                · <span th:text="${product.getTotalSold()} + (${product.getMaxSold() != null} ? ' of ' + ${product.getMaxSold()} : '') + ' sold'"></span>
+                                                <th:block th:if="${product.parentProduct != null}"> · shares stock with <span th:text="${product.parentProduct.getTitle()}"></span></th:block>
+                                                <th:block th:if="${product.parentProduct == null && product.childProducts != null && !product.childProducts.isEmpty()}"> · stock shared with <span th:text="${#strings.listJoin(product.childProducts.![title], ', ')}"></span></th:block>
+                                                <th:block th:if="${product.isChOnly()}"> · CH members only</th:block>
+                                                <th:block th:if="${product.isReservable()}"> · can be reserved</th:block>
+                                            </small>
+                                        </td>
+                                        <td class="text-nowrap" style='width: 90px;'>
+                                            <a class="btn btn-xs btn-info" title="Edit ticket" aria-label="Edit ticket"
+                                               th:href="@{/administrator/products/edit/{key}(key=${product.getKey()}, returnTo=${event.getKey()})}">
+                                                <i class="fas fa-fw fa-edit"></i>
+                                            </a>
+                                            <a class='btn btn-xs btn-danger remove-product text-white' title="Remove from event"
+                                               aria-label="Remove from event" th:data-product-id="${product.getId()}">
                                                 <i class="far fa-fw fa-trash-alt"></i>
                                             </a>
                                         </td>
@@ -254,11 +275,15 @@
                     </div>
                 </div>
 
-                <div class="card mt-3">
-                    <div class="card-body">
-                        <div class="form-group mb-0">
-                            <input type="submit" class="btn btn-danger" value="Save event">
-                        </div>
+                <!-- Stays at the bottom of the screen while scrolling. -->
+                <div class="card mt-3 save-bar">
+                    <div class="card-body d-flex flex-wrap align-items-center">
+                        <input type="submit" class="btn btn-primary mr-3" value="Save event">
+                        <a th:if="${event.getId() != null}" class="btn btn-secondary mr-3" target="_blank" rel="noopener"
+                           th:href="@{/{key}(key=${event.getKey()})}">
+                            <i class="fas fa-external-link-alt fa-fw"></i> Preview in webshop
+                        </a>
+                        <span id="unsavedChanges" class="text-danger d-none">You have unsaved changes.</span>
                     </div>
                 </div>
             </form>
@@ -376,10 +401,10 @@
                 <div class="row">
                     <div class="col-6">
                         <div class="form-group">
-                            <label>Available</label>
+                            <label>Maximum sold</label>
                             <input type="number" id="maxSold" step="0.01" class="form-control"
-                                   placeholder="Amount of tickets that are available">
-                            <small class="form-text text-muted">Leave blank for no limit!</small>
+                                   placeholder="Number of tickets for sale">
+                            <small class="form-text text-muted">Leave blank for no limit.</small>
                         </div>
                     </div>
                     <div class="col-6">
@@ -408,7 +433,7 @@
                     </div>
                 </div>
                 <div class="alert alert-warning" id="newProductModalError" style="display: none;">Please fill in all the required fields!</div>
-                <a class="btn btn-block btn-danger text-white" id="createNewProductButton">Create and add product</a>
+                <a class="btn btn-block btn-primary text-white" id="createNewProductButton">Create and add product</a>
             </div>
         </div>
     </div>
@@ -425,7 +450,7 @@
 <!-- The application's context path (e.g. "/events/"), used by the script below to build API URLs. -->
 <script th:inline="javascript">var contextPath = /*[[@{/}]]*/ '/';</script>
 <script th:src="@{/js/events/script.min.js}"></script>
-<script>
+<script th:inline="javascript">
     const eventForm = $('#event-form');
     const descriptionTextarea = $('#description_textarea');
     const descriptionError = $('#description-error');
@@ -445,6 +470,9 @@
         defaultLinkTarget: '_blank',
         linkTargets: ['_blank', '_self'],
         urlProtocol: true,
+        // Trumbowyg finds its icons next to a script named trumbowyg.min.js, but static URLs carry a content hash
+        // (trumbowyg.min-<hash>.js), so give the icon file's URL explicitly.
+        svgPath: /*[[@{/webjars/trumbowyg/dist/ui/icons.svg}]]*/ '/webjars/trumbowyg/dist/ui/icons.svg',
     });
 
     function descriptionHasContent() {
@@ -477,5 +505,30 @@
             descriptionTextarea.closest('.trumbowyg-box').find('.trumbowyg-editor').trigger('focus');
         }
     });
+</script>
+<script>
+    // Warn before leaving the page with unsaved changes, e.g. when opening a ticket to edit it.
+    (function () {
+        var form = document.getElementById('event-form');
+        var note = document.getElementById('unsavedChanges');
+        var dirty = false;
+        function markDirty() {
+            dirty = true;
+            note.classList.remove('d-none');
+        }
+        form.addEventListener('input', markDirty);
+        form.addEventListener('change', markDirty);
+        // Tickets added or removed through the "Add product" dialog change these hidden fields.
+        new MutationObserver(markDirty).observe(document.getElementById('products'), {childList: true});
+        form.addEventListener('submit', function () {
+            dirty = false;
+        });
+        window.addEventListener('beforeunload', function (e) {
+            if (dirty) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+    })();
 </script>
 </body>

@@ -1,6 +1,7 @@
 package ch.wisv.events.core.repository;
 
 import ch.wisv.events.core.model.event.EventOverviewRow;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -16,8 +17,12 @@ public interface EventRepositoryCustom {
      * start date-time, the organizer or the status (OR).
      *
      * @param terms    search terms, empty for all events
+     * @param period   only upcoming (not ended at {@code now}) or past (ended before {@code now}) events, or all
+     * @param now      the moment that separates upcoming from past; unused for {@link EventOverviewPeriod#ALL}
      * @param pageable page and sort; supported sort properties are "title", "start" and "id" (others are ignored)
      * @return page of EventOverviewRow
      */
-    Page<EventOverviewRow> findOverview(List<EventOverviewSearchTerm> terms, Pageable pageable);
+    Page<EventOverviewRow> findOverview(
+            List<EventOverviewSearchTerm> terms, EventOverviewPeriod period, LocalDateTime now, Pageable pageable
+    );
 }

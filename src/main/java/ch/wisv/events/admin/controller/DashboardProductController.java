@@ -3,14 +3,19 @@ package ch.wisv.events.admin.controller;
 import ch.wisv.events.admin.utils.DataTablesPaging;
 import ch.wisv.events.admin.utils.DataTablesResponse;
 import ch.wisv.events.admin.utils.ProductTableRow;
+import ch.wisv.events.core.exception.normal.EventNotFoundException;
 import ch.wisv.events.core.exception.normal.ProductInvalidException;
 import ch.wisv.events.core.exception.normal.ProductNotFoundException;
+import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.product.Product;
 import ch.wisv.events.core.model.product.ProductOverviewRow;
 import ch.wisv.events.core.model.webhook.WebhookTrigger;
+import ch.wisv.events.core.repository.EventOverviewPeriod;
+import ch.wisv.events.core.service.event.EventService;
 import ch.wisv.events.core.service.product.ProductService;
 import ch.wisv.events.core.service.ticket.TicketService;
 import ch.wisv.events.core.webhook.WebhookPublisher;
+import java.time.LocalDateTime;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -44,20 +49,41 @@ public class DashboardProductController extends DashboardController {
     /** WebhookPublisher. */
     private final WebhookPublisher webhookPublisher;
 
+    /** EventService. */
+    private final EventService eventService;
+
     /**
      * DashboardProductController constructor.
      *
      * @param productService   of type ProductService.
      * @param ticketService    of type TicketService.
      * @param webhookPublisher of type WebhookPublisher.
+     * @param eventService     of type EventService.
      */
     @Autowired
     public DashboardProductController(
-            ProductService productService, TicketService ticketService, WebhookPublisher webhookPublisher
+            ProductService productService, TicketService ticketService, WebhookPublisher webhookPublisher,
+            EventService eventService
     ) {
         this.productService = productService;
         this.ticketService = ticketService;
         this.webhookPublisher = webhookPublisher;
+        this.eventService = eventService;
+    }
+
+    /**
+     * The event to go back to after editing a ticket from the event editor, or null. Only an existing event's key is
+     * accepted, so the redirect can never point anywhere else.
+     */
+    private Event returnToEvent(String returnTo) {
+        if (returnTo == null || returnTo.isBlank()) {
+            return null;
+        }
+        try {
+            return eventService.getByKey(returnTo);
+        } catch (EventNotFoundException e) {
+            return null;
+        }
     }
 
     /**
@@ -77,8 +103,10 @@ public class DashboardProductController extends DashboardController {
      * @param start       offset of the first row
      * @param length      page size, 1..DataTablesPaging.MAX_PAGE_SIZE (anything else is rejected with 400)
      * @param search      search box value, words that must all occur in the title
-     * @param orderColumn index of the column to sort on: 1 = cost, anything else = title
+     * @param orderColumn index of the column to sort on: 1 = event start, 2 = cost, anything else = title
      * @param orderDir    "asc" or "desc"
+     * @param period      "upcoming" or "past" (by the end of the product's event), or "all" (the default; also for
+     *                    unknown values)
      *
      * @return DataTables response with the requested page
      */
@@ -90,17 +118,26 @@ public class DashboardProductController extends DashboardController {
             @RequestParam(defaultValue = "50") int length,
             @RequestParam(name = "search[value]", required = false) String search,
             @RequestParam(name = "order[0][column]", defaultValue = "0") int orderColumn,
-            @RequestParam(name = "order[0][dir]", defaultValue = "asc") String orderDir
+            @RequestParam(name = "order[0][dir]", defaultValue = "asc") String orderDir,
+            @RequestParam(required = false) String period
     ) {
-        String sortProperty = orderColumn == 1 ? "cost" : "title";
+        String sortProperty = switch (orderColumn) {
+            case 1 -> "eventStart";
+            case 2 -> "cost";
+            default -> "title";
+        };
         Sort sort = Sort.by(DataTablesPaging.direction(orderDir), sortProperty).and(Sort.by(Sort.Direction.ASC, "id"));
         Pageable pageable = DataTablesPaging.pageable(start, length, sort);
 
-        Page<ProductOverviewRow> page = productService.getOverview(search, pageable);
+        LocalDateTime now = LocalDateTime.now();
+        Page<ProductOverviewRow> page = productService.getOverview(
+                search, EventOverviewPeriod.fromParameter(period), now, pageable
+        );
         long total = DataTablesPaging.isSearch(search) ? productService.count() : page.getTotalElements();
 
         return new DataTablesResponse<>(
-                draw, total, page.getTotalElements(), page.getContent().stream().map(ProductTableRow::of).toList()
+                draw, total, page.getTotalElements(),
+                page.getContent().stream().map(row -> ProductTableRow.of(row, now)).toList()
         );
     }
 
@@ -176,12 +213,15 @@ public class DashboardProductController extends DashboardController {
      * @param model    of type Model
      * @param redirect of type RedirectAttributes
      * @param key      of type String
+     * @param returnTo optional key of the event whose editor this ticket was opened from
      *
      * @return thymeleaf template path
      */
     @GetMapping({"/edit/{key}","/edit/{key}/"})
-    public String edit(Model model, RedirectAttributes redirect, @PathVariable String key) {
+    public String edit(Model model, RedirectAttributes redirect, @PathVariable String key,
+                       @RequestParam(name = "returnTo", required = false) String returnTo) {
         try {
+            model.addAttribute("returnToEvent", returnToEvent(returnTo));
             if (!model.containsAttribute(OBJ_PRODUCT)) {
                 model.addAttribute(OBJ_PRODUCT, productService.getByKey(key));
             }
@@ -207,11 +247,14 @@ public class DashboardProductController extends DashboardController {
      * @param redirect of type RedirectAttributes
      * @param product  of type Product
      * @param key      of type String
+     * @param returnTo optional key of the event whose editor this ticket was opened from
      *
      * @return String
      */
     @PostMapping({"/edit/{key}","/edit/{key}/"})
-    public String update(RedirectAttributes redirect, @ModelAttribute Product product, @PathVariable String key) {
+    public String update(RedirectAttributes redirect, @ModelAttribute Product product, @PathVariable String key,
+                         @RequestParam(name = "returnTo", required = false) String returnTo) {
+        Event returnToEvent = returnToEvent(returnTo);
         try {
             product.setKey(key);
             if (product.getRedirectUrl() != null && product.getRedirectUrl().length() == 0){
@@ -219,6 +262,11 @@ public class DashboardProductController extends DashboardController {
             }
             Product updatedProduct = productService.update(product);
             webhookPublisher.createWebhookTask(WebhookTrigger.PRODUCT_CREATE_UPDATE, updatedProduct);
+            if (returnToEvent != null) {
+                redirect.addFlashAttribute(FLASH_SUCCESS, "Ticket \"" + updatedProduct.getTitle() + "\" has been saved.");
+
+                return "redirect:/administrator/events/edit/" + returnToEvent.getKey();
+            }
             redirect.addFlashAttribute(FLASH_SUCCESS, "Product changes have been saved!");
 
             return "redirect:/administrator/products/view/" + product.getKey();
@@ -226,7 +274,8 @@ public class DashboardProductController extends DashboardController {
             redirect.addFlashAttribute(FLASH_ERROR, e.getMessage());
             redirect.addFlashAttribute(OBJ_PRODUCT, product);
 
-            return "redirect:/administrator/products/edit/" + product.getKey();
+            return "redirect:/administrator/products/edit/" + product.getKey()
+                    + (returnToEvent == null ? "" : "?returnTo=" + returnToEvent.getKey());
         }
     }
 

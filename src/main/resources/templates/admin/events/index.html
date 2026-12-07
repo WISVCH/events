@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -29,6 +29,12 @@
 
     <link rel="stylesheet" th:href="@{/webjars/datatables/css/dataTables.bootstrap4.min.css}">
     <link rel="stylesheet" th:href="@{/webjars/font-awesome/css/all.min.css}">
+    <style>
+        /* Every row opens the event. */
+        #eventTable tbody tr[data-key] {
+            cursor: pointer;
+        }
+    </style>
 </head>
 
 <body>
@@ -40,12 +46,19 @@
 
         <main class="col-sm-9 ml-sm-auto col-md-10 p-5" role="main">
             <h1>Events
-                <a class="badge badge-danger" th:href="@{/administrator/events/create}">
+                <a class="badge badge-primary" th:href="@{/administrator/events/create}">
                     <i class="fa fa-plus" aria-hidden="true"></i> New
                 </a>
             </h1>
 
             <div th:replace="~{fragments/messages :: messages}"></div>
+
+            <!-- Upcoming (the default) lists the next event first; Past lists the most recent first. -->
+            <div class="btn-group period-filter mb-3" role="group" aria-label="Which events to show" id="periodFilter">
+                <button type="button" class="btn active" data-period="upcoming" aria-pressed="true">Upcoming</button>
+                <button type="button" class="btn" data-period="past" aria-pressed="false">Past</button>
+                <button type="button" class="btn" data-period="all" aria-pressed="false">All</button>
+            </div>
 
             <div class="table-responsive">
                 <table id="eventTable" class="table table-striped">
@@ -56,7 +69,6 @@
                         <th>Status</th>
                         <th>Organized by</th>
                         <th>Progress target</th>
-                        <th>Actions</th>
                     </tr>
                     </thead>
                     <!-- Rows are loaded page by page from /administrator/events/data (DataTables server-side mode). -->
@@ -92,17 +104,45 @@
                 '</div>';
         }
 
-        function actionButtons(row) {
-            var key = encodeURIComponent(row.key);
-            return '<div class="btn-group" role="group" aria-label="...">' +
-                '<a href="' + eventsUrl + 'edit/' + key + '" class="btn btn-sm btn-info"><i class="fas fa-fw fa-edit"></i></a>' +
-                '<a href="' + eventsUrl + 'overview/' + key + '" class="btn btn-sm btn-success"><i class="fas fa-fw fa-ticket-alt"></i></a>' +
-                '<a href="' + eventsUrl + 'delete/' + key + '" ' +
-                'data-confirm-delete="' + escapeHtml('Are you sure you want to delete  ' + row.title + ' ?') + '" ' +
-                'onclick="if (!confirm(this.getAttribute(\'data-confirm-delete\'))) return false" ' +
-                'class="btn btn-sm btn-danger"><i class="far fa-fw fa-trash-alt"></i></a>' +
-                '</div>';
+        function titleLink(row) {
+            return '<a class="text-reset" href="' + eventsUrl + 'view/' + encodeURIComponent(row.key) + '/">' +
+                escapeHtml(row.title) + '</a>';
         }
+
+        var timingBadges = {'Now': 'badge-success', 'Today': 'badge-warning', 'Within a week': 'badge-info'};
+
+        function startWithTiming(row) {
+            var html = escapeHtml(row.start);
+            if (timingBadges[row.timing]) {
+                html += ' <span class="badge ' + timingBadges[row.timing] + '">' + escapeHtml(row.timing) + '</span>';
+            }
+            return html;
+        }
+
+        // Upcoming events are sorted soonest first, past and all events newest first.
+        function defaultOrder(period) {
+            // (No double square brackets in this script: Thymeleaf would read them as an expression.)
+            var startColumn = [1, period === 'upcoming' ? 'asc' : 'desc'];
+            return [startColumn];
+        }
+
+        var period = 'upcoming';
+        try {
+            period = localStorage.getItem('adminEventsPeriod') || 'upcoming';
+        } catch (e) {
+            // No storage (e.g. a private window): start with upcoming events.
+        }
+        if (['upcoming', 'past', 'all'].indexOf(period) < 0) {
+            period = 'upcoming';
+        }
+
+        function showPeriodButtons() {
+            $('#periodFilter button').each(function () {
+                var active = $(this).data('period') === period;
+                $(this).toggleClass('active', active).attr('aria-pressed', active ? 'true' : 'false');
+            });
+        }
+        showPeriodButtons();
 
         var table = $('#eventTable');
 
@@ -121,21 +161,24 @@
         var dataTable = table.DataTable({
             serverSide: true,
             processing: false,
-            ajax: {url: dataUrl},
+            ajax: {
+                url: dataUrl,
+                data: function (d) {
+                    d.period = period;
+                }
+            },
             pageLength: 50,
-            order: [
-                [1, "desc"]
-            ],
+            order: defaultOrder(period),
             columns: [
-                {data: 'title', render: $.fn.dataTable.render.text()},
-                {data: 'start', render: $.fn.dataTable.render.text()},
+                {data: 'title', render: function (data, type, row) { return titleLink(row); }},
+                {data: 'start', render: function (data, type, row) { return startWithTiming(row); }},
                 {data: 'status', orderable: false, render: $.fn.dataTable.render.text()},
                 {data: 'organizedBy', orderable: false, render: $.fn.dataTable.render.text()},
-                {data: null, orderable: false, render: function (data, type, row) { return progressBar(row); }},
-                {data: null, orderable: false, render: function (data, type, row) { return actionButtons(row); }}
+                {data: null, orderable: false, render: function (data, type, row) { return progressBar(row); }}
             ],
             columnDefs: [
-                {width: "120px", targets: [1, 3, 5]},
+                {width: "190px", targets: 1},
+                {width: "120px", targets: 3},
                 {width: "60px", targets: 2},
                 {width: "180px", targets: 4}
             ],
@@ -162,7 +205,21 @@
             }, 300);
         });
 
-        table.find('tbody').on('click', 'tr td:not(:last-child)', function () {
+        $('#periodFilter button').on('click', function () {
+            period = $(this).data('period');
+            try {
+                localStorage.setItem('adminEventsPeriod', period);
+            } catch (e) {
+                // Not remembered; that's fine.
+            }
+            showPeriodButtons();
+            dataTable.order(defaultOrder(period)).page(0).draw();
+        });
+
+        table.find('tbody').on('click', 'tr td', function (e) {
+            if ($(e.target).closest('a').length) {
+                return; // the title link handles it (and supports opening in a new tab)
+            }
             var key = $(this).parent().attr('data-key');
             if (key) {
                 document.location = eventsUrl + 'view/' + encodeURIComponent(key) + '/';

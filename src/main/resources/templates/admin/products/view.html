@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -39,11 +39,7 @@
         <nav th:replace="~{admin/sidebar :: sidebar}"></nav>
 
         <main class="col-sm-9 ml-sm-auto col-md-10 p-5" role="main">
-            <h1>[[${product.getTitle()}]]
-                <a class="badge badge-info" th:href="@{'/administrator/products/edit/' + ${product.getKey()} +'/'}">
-                    <i class="fa fa-edit" aria-hidden="true"></i> Edit
-                </a>
-            </h1>
+            <div th:replace="~{admin/products/hub :: nav(${product}, 'details')}"></div>
 
             <div th:replace="~{fragments/messages :: messages}"></div>
 
@@ -55,14 +51,14 @@
                             <div class="row form">
                                 <div class="form-group col-12">
                                     <label>Description
-                                        <textarea type="text" class="form-control" rows="5" style="height: 50px"
+                                        <textarea type="text" class="form-control-plaintext" rows="5" style="height: 50px"
                                                   th:text="${product.getDescription()}"
                                                   readonly></textarea>
                                     </label>
                                 </div>
                                 <div class="form-group col-12">
                                     <label>Redirect url
-                                        <input type="text" class="form-control"
+                                        <input type="text" class="form-control-plaintext"
                                                th:value="${product.getRedirectUrl()}"
                                                readonly/>
                                     </label>
@@ -71,15 +67,15 @@
                                     <div class="row">
                                         <div class="form-group col-6">
                                             <label>Starting time
-                                                <input type="text" class="form-control"
-                                                       th:value="${product.getSellStart()}"
+                                                <input type="text" class="form-control-plaintext"
+                                                       th:value="${#fmt.dateTime(product.getSellStart())}"
                                                        readonly>
                                             </label>
                                         </div>
                                         <div class="form-group col-6">
                                             <label>Ending time
-                                                <input type="text" class="form-control"
-                                                       th:value="${product.getSellEnd()}"
+                                                <input type="text" class="form-control-plaintext"
+                                                       th:value="${#fmt.dateTime(product.getSellEnd())}"
                                                        readonly>
                                             </label>
                                         </div>
@@ -95,18 +91,18 @@
                                                         <i class="fas fa-fw fa-euro-sign"></i>
                                                     </span>
                                                 </div>
-                                                <input type="number" step="0.01" class="form-control"
+                                                <input type="number" step="0.01" class="form-control-plaintext"
                                                        th:value="${product.getCost()}" readonly>
                                             </div>
                                         </div>
                                         <div class="form-group col-6">
                                             <label>VAT Rate*</label>
-                                            <select id="productVatRate" class="form-control" readonly="readonly" disabled>
-                                                <option value="VAT_FREE" th:selected="${product.getVatRate().name() == 'VAT_FREE'}" disabled>VAT Free</option>
-                                                <option value="VAT_ZERO" th:selected="${product.getVatRate().name() == 'VAT_ZERO'}" disabled>Zero (0%)</option>
-                                                <option value="VAT_LOW" th:selected="${product.getVatRate().name() == 'VAT_LOW'}" disabled>Low (9%)</option>
-                                                <option value="VAT_HIGH" th:selected="${product.getVatRate().name() == 'VAT_HIGH'}" disabled>High (21%)</option>
-                                            </select>
+                                            <p id="productVatRate" class="form-control-plaintext" th:switch="${product.getVatRate().name()}">
+                                                <span th:case="'VAT_FREE'">VAT Free</span>
+                                                <span th:case="'VAT_ZERO'">Zero (0%)</span>
+                                                <span th:case="'VAT_LOW'">Low (9%)</span>
+                                                <span th:case="'VAT_HIGH'">High (21%)</span>
+                                            </p>
                                         </div>
                                     </div>
                                 </div>
@@ -122,15 +118,15 @@
                                     </div>
                                     <div class="row">
                                         <div class="form-group col-6">
-                                            <label>Available
-                                                <input type="number" class="form-control"
+                                            <label>Maximum sold
+                                                <input type="number" class="form-control-plaintext"
                                                        th:value="${product.getMaxSold()}"
                                                        readonly>
                                             </label>
                                         </div>
                                         <div class="form-group col-6">
                                             <label>Max sold per customer
-                                                <input type="number" class="form-control"
+                                                <input type="number" class="form-control-plaintext"
                                                        th:value="${product.getMaxSoldPerCustomer()}"
                                                        readonly>
                                             </label>
@@ -186,6 +182,20 @@
                                 </tr>
                                 </tbody>
                             </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col">
+                    <div class="card mt-3">
+                        <div class="card-body">
+                            <a th:href="@{'/administrator/products/delete/' + ${product.getKey()}}"
+                               th:data-confirm-delete="|Are you sure you want to delete  ${product.title} ?|"
+                               onclick="if (!confirm(this.getAttribute('data-confirm-delete'))) return false"
+                               class="btn btn-danger">
+                                <i class="far fa-trash-alt"></i> Delete product
+                            </a>
                         </div>
                     </div>
                 </div>

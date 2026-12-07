@@ -1,13 +1,21 @@
 package ch.wisv.events.core.repository;
 
 import ch.wisv.events.core.model.customer.Customer;
+import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.order.Order;
 import ch.wisv.events.core.model.product.Product;
+import ch.wisv.events.core.model.ticket.CheckInCount;
+import ch.wisv.events.core.model.ticket.CustomerEventAttendance;
 import ch.wisv.events.core.model.ticket.Ticket;
+import ch.wisv.events.core.model.ticket.TicketHolder;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 /**
  * TicketRepository interface.
@@ -83,6 +91,20 @@ public interface TicketRepository extends JpaRepository<Ticket, Integer> {
     Optional<Ticket> findByProductAndUniqueCode(Product product, String uniqueCode);
 
     /**
+     * Find tickets of the given products whose holder's name matches a pattern, for checking people in by name.
+     *
+     * @param products    products of the event
+     * @param namePattern lower-case LIKE pattern with '\' as escape character
+     * @param pageable    maximum number of results
+     *
+     * @return List of Ticket, by holder name
+     */
+    @Query("select t from Ticket t join fetch t.owner c join fetch t.product p "
+            + "where p in :products and lower(c.name) like :namePattern escape '\\' order by c.name, t.id")
+    List<Ticket> findByProductInAndOwnerNameLike(@Param("products") List<Product> products,
+                                                @Param("namePattern") String namePattern, Pageable pageable);
+
+    /**
      * Find Ticket by key.
      *
      * @param key of type String
@@ -90,4 +112,47 @@ public interface TicketRepository extends JpaRepository<Ticket, Integer> {
      * @return Optional
      */
     Optional<Ticket> findByKey(String key);
+
+    /**
+     * Count the tickets of the given products and how many of them are scanned, in a single pass over the tickets.
+     *
+     * @param products products of an event, not empty
+     *
+     * @return CheckInCount
+     */
+    @Query("select new ch.wisv.events.core.model.ticket.CheckInCount("
+            + "coalesce(sum(case when t.status = ch.wisv.events.core.model.ticket.TicketStatus.SCANNED then 1 else 0 end), 0), "
+            + "count(t)) from Ticket t where t.product in :products")
+    CheckInCount countCheckIns(@Param("products") List<Product> products);
+
+    /**
+     * For every customer and every event they had a ticket for: whether one of those tickets was scanned. Only events
+     * that ended before {@code now}, started at or after {@code since}, and where at least one ticket was scanned at
+     * all (events without scanning would make every ticket holder a no-show).
+     *
+     * @param since earliest event start
+     * @param now   current moment
+     * @return one row per customer and event
+     */
+    @Query("select new ch.wisv.events.core.model.ticket.CustomerEventAttendance("
+            + "o.id, o.key, o.name, o.email, e.id, e.title, e.start, "
+            + "max(case when t.status = ch.wisv.events.core.model.ticket.TicketStatus.SCANNED then 1 else 0 end), "
+            + "max(p.cost)) "
+            + "from Ticket t join t.owner o join t.product p join p.event e "
+            + "where e.ending < :now and e.start >= :since "
+            + "and e.id in (select p2.event.id from Ticket t2 join t2.product p2 "
+            + "where t2.status = ch.wisv.events.core.model.ticket.TicketStatus.SCANNED) "
+            + "group by o.id, o.key, o.name, o.email, e.id, e.title, e.start")
+    List<CustomerEventAttendance> findAttendancePerCustomerAndEvent(
+            @Param("since") LocalDateTime since, @Param("now") LocalDateTime now);
+
+    /**
+     * Every ticket of the event's products with its owner's contact details, without loading Ticket entities.
+     *
+     * @param event the event
+     * @return one row per ticket
+     */
+    @Query("select new ch.wisv.events.core.model.ticket.TicketHolder(o.id, o.name, o.email, p.title, t.status) "
+            + "from Ticket t join t.owner o join t.product p where p.event = :event order by o.name, o.id")
+    List<TicketHolder> findTicketHoldersByEvent(@Param("event") Event event);
 }

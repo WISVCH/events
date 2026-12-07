@@ -10,6 +10,7 @@ import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.event.EventOverviewRow;
 import ch.wisv.events.core.model.event.EventStatus;
 import ch.wisv.events.core.model.product.Product;
+import ch.wisv.events.core.repository.EventOverviewPeriod;
 import ch.wisv.events.core.repository.EventOverviewSearchTerm;
 import ch.wisv.events.core.repository.EventRepository;
 import ch.wisv.events.core.repository.OverviewSearch;
@@ -66,16 +67,18 @@ public class EventServiceImpl implements EventService {
      * @return page of EventOverviewRow
      */
     @Override
-    public Page<EventOverviewRow> getOverview(String search, Pageable pageable) {
+    public Page<EventOverviewRow> getOverview(
+            String search, EventOverviewPeriod period, LocalDateTime now, Pageable pageable
+    ) {
         List<EventOverviewSearchTerm> terms = OverviewSearch.words(search).stream()
                 .map(EventServiceImpl::toSearchTerm)
                 .toList();
 
-        return eventRepository.findOverview(terms, pageable);
+        return eventRepository.findOverview(terms, period, now, pageable);
     }
 
     private static EventOverviewSearchTerm toSearchTerm(String word) {
-        // The overview prints dates as LocalDateTime#toString ("2024-03-01T19:00"); the database text uses a space.
+        // Dates are searched in their stored form, e.g. "2024-03-01" or "2024-03-01T19:00"; the database text uses a space.
         String dateNormalized = word.replaceAll("(\\d{4}-\\d{2}-\\d{2})t", "$1 ");
         List<LdapGroup> groups = Arrays.stream(LdapGroup.values())
                 .filter(group -> group.getName().toLowerCase(Locale.ROOT).contains(word))

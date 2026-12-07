@@ -4,13 +4,18 @@ import ch.wisv.events.core.exception.normal.EventInvalidException;
 import ch.wisv.events.core.exception.normal.EventNotFoundException;
 import ch.wisv.events.admin.utils.DataTablesPaging;
 import ch.wisv.events.admin.utils.DataTablesResponse;
+import ch.wisv.events.admin.utils.Csv;
 import ch.wisv.events.admin.utils.EventTableRow;
+import ch.wisv.events.utils.HtmlSanitizer;
 import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.event.EventOverviewRow;
 import ch.wisv.events.core.model.event.EventStatus;
 import ch.wisv.events.core.model.ticket.Ticket;
 import ch.wisv.events.core.model.ticket.TicketStatus;
 import ch.wisv.events.core.model.webhook.WebhookTrigger;
+import ch.wisv.events.core.repository.EventOverviewPeriod;
+import ch.wisv.events.core.service.attendance.AttendanceService;
+import ch.wisv.events.core.service.attendance.NotCheckedIn;
 import ch.wisv.events.core.service.document.DocumentService;
 import ch.wisv.events.core.service.event.EventService;
 import ch.wisv.events.core.service.ticket.TicketService;
@@ -18,6 +23,7 @@ import ch.wisv.events.core.webhook.WebhookPublisher;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -53,6 +59,9 @@ public class DashboardEventController extends DashboardController {
     /** EventService. */
     private final EventService eventService;
 
+    /** Cleans the event description HTML for display. */
+    private final HtmlSanitizer htmlSanitizer;
+
     /** TicketService. */
     private final TicketService ticketService;
 
@@ -62,6 +71,9 @@ public class DashboardEventController extends DashboardController {
     /** DocumentService. */
     private final DocumentService documentService;
 
+    /** Who showed up, for the export of ticket holders who haven't been checked in. */
+    private final AttendanceService attendanceService;
+
     /**
      * DashboardEventController constructor.
      *
@@ -69,17 +81,23 @@ public class DashboardEventController extends DashboardController {
      * @param ticketService    of type TicketService
      * @param webhookPublisher of type WebhookPublisher
      * @param documentService  of type DocumentService
+     * @param htmlSanitizer    of type HtmlSanitizer
+     * @param attendanceService of type AttendanceService
      */
     public DashboardEventController(
             EventService eventService,
             TicketService ticketService,
             WebhookPublisher webhookPublisher,
-            DocumentService documentService
+            DocumentService documentService,
+            HtmlSanitizer htmlSanitizer,
+            AttendanceService attendanceService
     ) {
         this.eventService = eventService;
         this.ticketService = ticketService;
         this.webhookPublisher = webhookPublisher;
         this.documentService = documentService;
+        this.htmlSanitizer = htmlSanitizer;
+        this.attendanceService = attendanceService;
     }
 
     /**
@@ -98,6 +116,7 @@ public class DashboardEventController extends DashboardController {
     /**
      * DataTables server-side endpoint for the events overview: one page of events, searched and sorted in the
      * database. Only the title (column 0) and start (column 1) columns are sortable; the default is start descending.
+     * The page asks for upcoming events by default (sorted start ascending, so the next event comes first).
      *
      * @param draw        DataTables draw counter, echoed back
      * @param start       offset of the first row
@@ -105,6 +124,7 @@ public class DashboardEventController extends DashboardController {
      * @param search      free-text search
      * @param orderColumn index of the column to sort on
      * @param orderDir    "asc" or "desc"
+     * @param period      "upcoming", "past" or "all" (the default; unknown values also mean all)
      *
      * @return DataTablesResponse with EventTableRow rows
      */
@@ -116,17 +136,21 @@ public class DashboardEventController extends DashboardController {
             @RequestParam(defaultValue = "50") int length,
             @RequestParam(name = "search[value]", required = false) String search,
             @RequestParam(name = "order[0][column]", defaultValue = "1") int orderColumn,
-            @RequestParam(name = "order[0][dir]", defaultValue = "desc") String orderDir
+            @RequestParam(name = "order[0][dir]", defaultValue = "desc") String orderDir,
+            @RequestParam(required = false) String period
     ) {
         String sortProperty = orderColumn == 0 ? "title" : "start";
         Sort sort = Sort.by(DataTablesPaging.direction(orderDir), sortProperty).and(Sort.by(Sort.Direction.DESC, "id"));
         Pageable pageable = DataTablesPaging.pageable(start, length, sort);
 
-        Page<EventOverviewRow> page = eventService.getOverview(search, pageable);
+        LocalDateTime now = LocalDateTime.now();
+        Page<EventOverviewRow> page = eventService.getOverview(
+                search, EventOverviewPeriod.fromParameter(period), now, pageable
+        );
         long total = DataTablesPaging.isSearch(search) ? eventService.count() : page.getTotalElements();
 
         return new DataTablesResponse<>(
-                draw, total, page.getTotalElements(), page.getContent().stream().map(EventTableRow::of).toList()
+                draw, total, page.getTotalElements(), page.getContent().stream().map(row -> EventTableRow.of(row, now)).toList()
         );
     }
 
@@ -142,7 +166,12 @@ public class DashboardEventController extends DashboardController {
     @GetMapping("/view/{key}")
     public String view(Model model, RedirectAttributes redirect, @PathVariable String key) {
         try {
-            model.addAttribute(OBJ_EVENT, eventService.getByKey(key));
+            Event event = eventService.getByKey(key);
+            model.addAttribute(OBJ_EVENT, event);
+            model.addAttribute("eventDescription", htmlSanitizer.safe(event.getDescription()));
+            model.addAttribute("attendance", eventService.getAttendance(event));
+            model.addAttribute("revenue", event.getProducts().stream()
+                    .mapToDouble(product -> product.getCost() * product.getSold()).sum());
 
             return "admin/events/view";
         } catch (EventNotFoundException e) {
@@ -331,6 +360,37 @@ public class DashboardEventController extends DashboardController {
             HttpHeaders headers = new HttpHeaders();
             headers.add("Location", "/administrator/events/");
             return new ResponseEntity<String>(headers,HttpStatus.FOUND);
+        }
+    }
+
+    /**
+     * CSV with the contact details of everyone who has a ticket for the event but none of whose tickets has been
+     * scanned (yet), e.g. to e-mail them a reminder to come. One line per person.
+     *
+     * @param key event key
+     * @return the CSV file, or a redirect to the events overview if the event doesn't exist
+     */
+    @GetMapping(value = {"/overview/csv/{key}/not-checked-in", "/overview/csv/{key}/not-checked-in/"}, produces = "text/csv")
+    public ResponseEntity<?> notCheckedInCsvExport(@PathVariable String key) {
+        try {
+            Event event = eventService.getByKey(key);
+            StringBuilder csv = new StringBuilder(Csv.line(List.of("Name", "Email", "Tickets", "Products"))).append('\n');
+            for (NotCheckedIn person : attendanceService.getNotCheckedIn(event)) {
+                csv.append(Csv.line(List.of(
+                        person.name(), person.email(), person.tickets(), String.join(", ", person.products())
+                ))).append('\n');
+            }
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.set(HttpHeaders.CONTENT_DISPOSITION,
+                    "attachment; filename=\"" + Csv.fileName(event.getTitle(), "not_checked_in.csv") + "\"");
+            headers.set(HttpHeaders.CONTENT_TYPE, "text/csv; charset=UTF-8");
+            // A byte order mark, so Excel reads names with accents as UTF-8.
+            return new ResponseEntity<>(("\uFEFF" + csv).getBytes(StandardCharsets.UTF_8), headers, HttpStatus.OK);
+        } catch (EventNotFoundException e) {
+            HttpHeaders headers = new HttpHeaders();
+            headers.add("Location", "/administrator/events/");
+            return new ResponseEntity<String>(headers, HttpStatus.FOUND);
         }
     }
 
