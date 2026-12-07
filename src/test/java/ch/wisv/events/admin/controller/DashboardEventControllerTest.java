@@ -24,6 +24,7 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -70,7 +71,7 @@ public class DashboardEventControllerTest extends ControllerTest {
                 .andExpect(jsonPath("$.data[1].target").value(100))
                 .andExpect(jsonPath("$.data[1].soldProgress").value(8.0))
                 .andExpect(jsonPath("$.data[1].reservedProgress").value(3.0))
-                .andExpect(jsonPath("$.data[1].status").value("NOT_PUBLISHED"))
+                .andExpect(jsonPath("$.data[1].status").value("Not published"))
                 .andExpect(jsonPath("$.data[1].organizedBy").value("Beheer"))
                 .andExpect(jsonPath("$.data[1].start").value(Formats.FMT.dateTime(event.getStart())));
     }
@@ -91,6 +92,44 @@ public class DashboardEventControllerTest extends ControllerTest {
                 .andExpect(jsonPath("$.data.length()").value(2))
                 .andExpect(jsonPath("$.data[0].title").value("Event 2"))
                 .andExpect(jsonPath("$.data[1].title").value("Event 3"));
+    }
+
+    @Test
+    public void testDataUpcomingAndPastPeriods() throws Exception {
+        LocalDateTime now = LocalDateTime.now();
+        this.createEventAt("Ended yesterday", now.minusDays(1), LdapGroup.BEHEER);
+        this.createEventAt("Next month", now.plusMonths(1), LdapGroup.BEHEER);
+        this.createEventAt("Running now", now.minusMinutes(30), LdapGroup.BEHEER);
+        this.createEventAt("Tomorrow", now.plusDays(1), LdapGroup.BEHEER);
+
+        // Upcoming: not ended yet, including the running event, soonest first (as the page asks for it).
+        mockMvc.perform(get("/administrator/events/data").param("period", "upcoming")
+                        .param("order[0][column]", "1").param("order[0][dir]", "asc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.recordsFiltered").value(3))
+                .andExpect(jsonPath("$.data[0].title").value("Running now"))
+                .andExpect(jsonPath("$.data[0].timing").value("Now"))
+                .andExpect(jsonPath("$.data[1].title").value("Tomorrow"))
+                .andExpect(jsonPath("$.data[1].timing").value("Within a week"))
+                .andExpect(jsonPath("$.data[2].title").value("Next month"))
+                .andExpect(jsonPath("$.data[2].timing").value(""));
+
+        // Past: only ended events, without a timing label.
+        mockMvc.perform(get("/administrator/events/data").param("period", "past"))
+                .andExpect(jsonPath("$.recordsFiltered").value(1))
+                .andExpect(jsonPath("$.data[0].title").value("Ended yesterday"))
+                .andExpect(jsonPath("$.data[0].timing").value(""));
+
+        // All (also the fallback for unknown values): everything.
+        mockMvc.perform(get("/administrator/events/data").param("period", "all"))
+                .andExpect(jsonPath("$.recordsFiltered").value(4));
+        mockMvc.perform(get("/administrator/events/data").param("period", "nonsense"))
+                .andExpect(jsonPath("$.recordsFiltered").value(4));
+
+        // The period and a search combine.
+        mockMvc.perform(get("/administrator/events/data").param("period", "upcoming").param("search[value]", "month"))
+                .andExpect(jsonPath("$.recordsFiltered").value(1))
+                .andExpect(jsonPath("$.data[0].title").value("Next month"));
     }
 
     @Test
@@ -224,7 +263,29 @@ public class DashboardEventControllerTest extends ControllerTest {
         mockMvc.perform(get("/administrator/events/view/" + event.getKey()))
                 .andExpect(status().is2xxSuccessful())
                 .andExpect(view().name("admin/events/view"))
-                .andExpect(model().attribute("event", event));
+                .andExpect(model().attribute("event", event))
+                .andExpect(model().attributeExists("attendance", "revenue"))
+                .andExpect(content().string(containsString("nav-tabs")));
+    }
+
+    @Test
+    public void testCreateGetHasNoEventTabs() throws Exception {
+        // A new event has no pages to link to yet.
+        mockMvc.perform(get("/administrator/events/create/"))
+                .andExpect(status().is2xxSuccessful())
+                .andExpect(content().string(not(containsString("nav-tabs"))));
+    }
+
+    @Test
+    public void testViewShowsSafeDescription() throws Exception {
+        Event event = this.createEvent();
+        event.setDescription("<p><strong>Bring a coat</strong></p><script>alert('x')</script><p onclick=\"alert('y')\">Hi</p>");
+        eventRepository.saveAndFlush(event);
+
+        mockMvc.perform(get("/administrator/events/view/" + event.getKey()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<strong>Bring a coat</strong>")))
+                .andExpect(content().string(not(containsString("alert("))));
     }
 
     @Test

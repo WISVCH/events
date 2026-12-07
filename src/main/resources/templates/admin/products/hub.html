@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head></head>
+<body>
+<!--/* Shared header of a product's admin pages, like the event pages have: title, event and price, links between
+       its pages. active is one of: details, edit, tickets. */-->
+<div th:fragment="nav(product, active)" class="mb-4">
+    <h1 class="mb-1" th:text="${product.getTitle()}"></h1>
+    <p class="text-muted mb-3">
+        <th:block th:if="${product.getEvent() != null}">
+            Ticket of <a th:href="@{/administrator/events/view/{key}/(key=${product.getEvent().getKey()})}"
+                         th:text="${product.getEvent().getTitle()}"></a> ·
+        </th:block>
+        <span th:text="${product.getCost() > 0} ? ${#fmt.money(product.getCost())} : 'Free'"></span>
+    </p>
+    <ul class="nav nav-tabs">
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${active == 'details'} ? 'active'"
+               th:href="@{/administrator/products/view/{key}(key=${product.getKey()})}">Details</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${active == 'edit'} ? 'active'"
+               th:href="@{/administrator/products/edit/{key}(key=${product.getKey()})}">Edit</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${active == 'tickets'} ? 'active'"
+               th:href="@{/administrator/products/overview/{key}(key=${product.getKey()})}">Sold tickets</a>
+        </li>
+    </ul>
+</div>
+</body>
+</html>

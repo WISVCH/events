@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
  * @param key         event key
  * @param title       event title
  * @param start       event start
+ * @param ending      event end
  * @param published   publication status
  * @param organizedBy organizing committee
  * @param target      target number of attendees
@@ -20,6 +21,7 @@ public record EventOverviewRow(
         String key,
         String title,
         LocalDateTime start,
+        LocalDateTime ending,
         EventStatus published,
         LdapGroup organizedBy,
         Integer target,

@@ -40,7 +40,7 @@
         <nav th:replace="~{admin/sidebar :: sidebar}"></nav>
 
         <main class="col-sm-9 ml-sm-auto col-md-10 p-5" role="main">
-            <h1>Sold ticket [[${product.getTitle()}]]</h1>
+            <div th:replace="~{admin/products/hub :: nav(${product}, 'tickets')}"></div>
 
             <div th:replace="~{fragments/messages :: messages}"></div>
 

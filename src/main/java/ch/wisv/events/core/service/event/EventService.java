@@ -7,6 +7,7 @@ import ch.wisv.events.core.model.document.Document;
 import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.event.EventOverviewRow;
 import ch.wisv.events.core.model.product.Product;
+import ch.wisv.events.core.repository.EventOverviewPeriod;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.domain.Page;
@@ -22,10 +23,12 @@ public interface EventService {
      *
      * @param search   free text, split into words that must all match the title, start date-time, organizer name
      *                 or status (case-insensitive); null/blank = all
+     * @param period   only upcoming or past events (relative to {@code now}), or all
+     * @param now      the moment that separates upcoming from past events
      * @param pageable page and sort (sort on Event fields such as "start" or "title")
      * @return page of EventOverviewRow
      */
-    Page<EventOverviewRow> getOverview(String search, Pageable pageable);
+    Page<EventOverviewRow> getOverview(String search, EventOverviewPeriod period, LocalDateTime now, Pageable pageable);
 
     /**
      * Get the count of all events.

@@ -39,12 +39,29 @@
         <nav th:replace="~{admin/sidebar :: sidebar}"></nav>
 
         <main class="col-sm-9 ml-sm-auto col-md-10 p-5" role="main">
-            <h1>Orders</h1>
+            <h1 th:if="${filterEvent == null}">Orders</h1>
+            <!-- Orders of one event: show the event's tabs, so there is a way back to the event. -->
+            <th:block th:if="${filterEvent != null}">
+                <div th:replace="~{admin/events/hub :: nav(${filterEvent}, 'orders')}"></div>
+            </th:block>
 
             <div th:replace="~{fragments/messages :: messages}"></div>
 
+            <div class="alert alert-info d-flex justify-content-between align-items-center" th:if="${filterEvent != null}">
+                <span>Showing the orders of <strong th:text="${filterEvent.getTitle()}"></strong>.</span>
+                <a th:href="@{/administrator/orders}">Show all orders</a>
+            </div>
+
+            <div class="form-inline mb-3">
+                <label for="statusFilter" class="mr-2">Status</label>
+                <select id="statusFilter" class="form-control">
+                    <option value="">All statuses</option>
+                    <option th:each="filter : ${statusFilters}" th:value="${filter.value}" th:text="${filter.key}"></option>
+                </select>
+            </div>
+
             <div class="table-responsive">
-                <table id="orderTable" class="table table-striped">
+                <table id="orderTable" class="table table-striped" style="width: 100%;">
                     <thead class="thead-dark bg-primary">
                     <tr>
                         <th>Date</th>
@@ -53,75 +70,120 @@
                         <th>Product(s)</th>
                         <th>Amount</th>
                         <th>Status</th>
-                        <th>Actions</th>
                     </tr>
                     </thead>
-                    <tbody>
-                    <!--/*@thymesVar id="order" type="ch.wisv.events.core.model.order.Order"*/-->
-                    <tr th:each="order : ${orders}" th:attr="data-key=${order.getPublicReference()}">
-                        <td th:text="${#temporals.format(order.getCreatedAt(), 'yyyy-MM-dd')}"></td>
-                        <td><samp th:text="${order.getPublicReference().split('-')[0]}"></samp></td>
-                        <td>
-                            <a th:href="@{'/administrator/customers/view/' + ${order.getOwner().getKey()} + '/'}"
-                               th:text="${order.getOwner().getName()}" th:if="${order.getOwner() != null}"></a>
-                        </td>
-                        <td>
-                            <span th:each="orderProduct, iter : ${order.getOrderProducts()}"
-                                  th:text="${orderProduct.getProduct().getTitle()} + ' (' + ${orderProduct.getAmount()} + 'x)' + (${iter.last} ? '' : ', ')"></span>
-                        </td>
-                        <td th:text="'€ ' + ${#numbers.formatDecimal(order.getAmount(), 1, 'POINT', 2, 'COMMA')}"></td>
-                        <td th:text="${order.getStatus()}"></td>
-                        <td>
-                            <div class="btn-group" role="group" aria-label="...">
-                                <a th:href="@{'/administrator/orders/delete/' + ${order.getPublicReference()}}"
-                                   th:onclick="'return confirm(\'Are you sure you want to delete order #' + ${order.getId()} + '?\');'"
-                                   class="btn btn-sm btn-danger" title="Delete" aria-label="Delete">
-                                    <i class="far fa-fw fa-trash-alt"></i>
-                                </a>
-                            </div>
-                        </td>
-                    </tr>
-                    </tbody>
+                    <!-- Rows are loaded page by page from /administrator/orders/data (DataTables server-side mode). -->
+                    <tbody></tbody>
                 </table>
             </div>
         </main>
     </div>
 </div>
 
-<script th:src="@{/webjars/jquery/dist/jquery.slim.min.js}"></script>
+<!-- Full jQuery (not slim): DataTables needs $.ajax to load rows from the server. -->
+<script th:src="@{/webjars/jquery/dist/jquery.min.js}"></script>
 <script th:src="@{/webjars/popper.js/dist/umd/popper.min.js}"></script>
 <script th:src="@{/webjars/bootstrap/dist/js/bootstrap.min.js}"></script>
 <script th:src="@{/webjars/datatables/js/jquery.dataTables.min.js}"></script>
 <script th:src="@{/webjars/datatables/js/dataTables.bootstrap4.min.js}"></script>
 <script th:inline="javascript">
     $(document).ready(function () {
+        var dataUrl = /*[[@{/administrator/orders/data}]]*/ '/administrator/orders/data';
+        var ordersUrl = /*[[@{/administrator/orders/}]]*/ '/administrator/orders/';
+        var customersUrl = /*[[@{/administrator/customers/}]]*/ '/administrator/customers/';
+        var eventKey = /*[[${filterEvent != null ? filterEvent.getKey() : ''}]]*/ '';
+
+        function escapeHtml(value) {
+            return $('<div>').text(value == null ? '' : String(value)).html()
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function customerCell(row) {
+            if (!row.customerKey) {
+                return '';
+            }
+            return '<a href="' + customersUrl + 'view/' + encodeURIComponent(row.customerKey) + '/">' +
+                escapeHtml(row.customerName) + '</a>';
+        }
+
+        function statusBadge(row) {
+            return '<span class="badge order-status order-status-' + escapeHtml(row.status.toLowerCase()) + '">' +
+                escapeHtml(row.statusLabel) + '</span>';
+        }
+
         var table = $('#orderTable');
-        table.DataTable({
+
+        // Instead of DataTables' "Processing..." popup, fade the current rows while the next page loads. Only after
+        // 150 ms, so fast responses don't flicker.
+        var loadingTimeout = null;
+        table.on('processing.dt', function (e, settings, processing) {
+            clearTimeout(loadingTimeout);
+            if (processing) {
+                loadingTimeout = setTimeout(function () { table.addClass('table-loading'); }, 150);
+            } else {
+                table.removeClass('table-loading');
+            }
+        });
+
+        var dataTable = table.DataTable({
+            serverSide: true,
+            processing: false,
+            ajax: {
+                url: dataUrl,
+                data: function (d) {
+                    d.status = $('#statusFilter').val();
+                    d.event = eventKey;
+                }
+            },
+            pageLength: 50,
             order: [
                 [0, "desc"]
             ],
-            pageLength: 50,
+            columns: [
+                {data: 'date', render: $.fn.dataTable.render.text()},
+                {data: 'reference', orderable: false, render: function (data) { return '<samp>' + escapeHtml(data) + '</samp>'; }},
+                {data: null, orderable: false, render: function (data, type, row) { return customerCell(row); }},
+                {data: 'products', orderable: false, render: $.fn.dataTable.render.text()},
+                {data: 'amount', render: $.fn.dataTable.render.text()},
+                {data: null, orderable: false, render: function (data, type, row) { return statusBadge(row); }}
+            ],
             columnDefs: [
-                {width: "80px", targets: [0, 1]},
+                {width: "100px", targets: [0, 1]},
                 {width: "160px", targets: 2},
-                {width: "80px", targets: [4, 5]},
-                {width: "50px", targets: 6}
-            ]
+                {width: "90px", targets: [4, 5]}
+            ],
+            createdRow: function (row, data) {
+                $(row).attr('data-key', data.key).css('cursor', 'pointer');
+            }
         });
 
         var dataTablesFilter = $('.dataTables_filter');
         dataTablesFilter.empty(); // clears the content generated
         dataTablesFilter.append('<label>' +
-            '<input type="search" id="dataTableFilter" class="form-control" placeholder="Search..." ' +
+            '<input type="search" id="dataTableFilter" class="form-control" placeholder="Search reference, customer or product..." ' +
             'aria-controls="orderTable"></label>');
 
-        $("#dataTableFilter").on('keyup', function () {
-            table.DataTable().search($(this).val()).draw();
+        // Every search is a server request, so wait until the user stops typing.
+        var searchTimeout = null;
+        $("#dataTableFilter").on('input', function () {
+            var value = $(this).val();
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(function () {
+                if (dataTable.search() !== value) {
+                    dataTable.search(value).draw();
+                }
+            }, 300);
         });
 
-        table.find('tbody').on('click', 'tr', function () {
-            /*[+ var link = [[@{/administrator/orders/view/}]] + $(this).data('key') + "/"; +]*/
-            document.location = link;
+        $('#statusFilter').on('change', function () {
+            dataTable.draw();
+        });
+
+        table.find('tbody').on('click', 'tr', function (e) {
+            var key = $(this).attr('data-key');
+            if (key && !$(e.target).closest('a').length) {
+                document.location = ordersUrl + 'view/' + encodeURIComponent(key) + '/';
+            }
         });
     });
 </script>

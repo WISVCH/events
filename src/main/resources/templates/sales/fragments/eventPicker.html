@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head></head>
+<body>
+<!--/* Event picker for the sales pages: today's and upcoming events with their dates, and a search box.
+       urlPrefix + event key + urlSuffix is where an event links to. */-->
+<div th:fragment="picker(events, urlPrefix, urlSuffix)">
+    <input type="search" id="eventSearch" class="form-control form-control-lg mb-4" placeholder="Search events..."
+           aria-label="Search events" th:if="${!events.isEmpty()}">
+
+    <p class="text-center text-muted" th:if="${events.isEmpty()}">
+        No events to show. Only today's and upcoming published events of your committees are listed.
+    </p>
+    <p class="text-center text-muted d-none" id="eventSearchEmpty">No events match your search.</p>
+
+    <a th:each="event : ${events}"
+       th:href="@{${urlPrefix} + ${event.getKey()} + ${urlSuffix}}"
+       class="btn btn-lg btn-block btn-secondary text-left mb-3 event-pick"
+       th:attr="data-search=${#strings.toLowerCase(event.getTitle())}">
+        <span class="badge badge-primary mr-2"
+              th:if="${!event.getStart().toLocalDate().isAfter(#temporals.createToday())}">Today</span>
+        <span th:text="${event.getTitle()}"></span>
+        <i class="fa fa-arrow-right fa-fw float-right mt-1" aria-hidden="true"></i>
+        <small class="d-block font-weight-normal" style="text-transform: none;"
+               th:text="${#fmt.dateTimeRange(event.getStart(), event.getEnding())}"></small>
+    </a>
+
+    <script>
+        (function () {
+            var search = document.getElementById('eventSearch');
+            if (!search) {
+                return;
+            }
+            search.addEventListener('input', function () {
+                var words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+                var shown = 0;
+                document.querySelectorAll('.event-pick').forEach(function (link) {
+                    var text = link.getAttribute('data-search');
+                    var match = words.every(function (word) { return text.indexOf(word) !== -1; });
+                    link.classList.toggle('d-none', !match);
+                    if (match) {
+                        shown++;
+                    }
+                });
+                document.getElementById('eventSearchEmpty').classList.toggle('d-none', shown > 0);
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>

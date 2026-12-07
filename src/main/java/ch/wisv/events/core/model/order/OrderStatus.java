@@ -4,32 +4,25 @@ package ch.wisv.events.core.model.order;
  * OrderStatus class.
  */
 public enum OrderStatus {
-
-    /** Initial Order status. */
-    ANONYMOUS,
-
-    /** When the Customer has been assigned. */
-    ASSIGNED,
-
-    /** When the Order has been cancelled. */
-    CANCELLED,
-
-    /** iDeal payment in progress. */
-    PENDING,
-
-    /** Order is a reservation. */
-    RESERVATION,
-
+    ANONYMOUS("Not finished"),
+    ASSIGNED("Not finished"),
+    CANCELLED("Cancelled"),
+    PENDING("Awaiting payment"),
+    RESERVATION("Reserved"),
     /* FINAL STATUSES. */
-    /** Order has been paid. */
-    PAID,
+    PAID("Paid"),
+    ERROR("Payment failed"),
+    REJECTED("Rejected"),
+    EXPIRED("Expired");
 
-    /** Order has closed due to an error. */
-    ERROR,
+    /** Name shown to people, e.g. "Awaiting payment". */
+    private final String displayName;
 
-    /** Order has been rejected by an admin. */
-    REJECTED,
+    OrderStatus(String displayName) {
+        this.displayName = displayName;
+    }
 
-    /** Order has been expired. */
-    EXPIRED,
+    public String getDisplayName() {
+        return displayName;
+    }
 }

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head></head>
+<body>
+<!--/* Shared header of an event's admin pages: title, date, links between its pages and to the webshop.
+       active is one of: details, edit, tickets, orders, stats.
+       Also shown above the orders and sales stats pages of the event, so there is always a way back. */-->
+<div th:fragment="nav(event, active)" class="mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center">
+        <h1 class="mb-1" th:text="${event.getTitle()}"></h1>
+        <a class="btn btn-secondary" target="_blank" rel="noopener"
+           th:href="@{/{key}(key=${event.getKey()})}">
+            <i class="fas fa-external-link-alt fa-fw"></i> View in webshop
+        </a>
+    </div>
+    <p class="text-muted mb-3">
+        <span th:text="${#fmt.dateTimeRange(event.getStart(), event.getEnding())}"></span>
+        <span th:if="${!#strings.isEmpty(event.getLocation())}" th:text="' · ' + ${event.getLocation()}"></span>
+    </p>
+    <ul class="nav nav-tabs">
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${active == 'details'} ? 'active'"
+               th:href="@{/administrator/events/view/{key}/(key=${event.getKey()})}">Details</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${active == 'edit'} ? 'active'"
+               th:href="@{/administrator/events/edit/{key}(key=${event.getKey()})}">Edit</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${active == 'tickets'} ? 'active'"
+               th:href="@{/administrator/events/overview/{key}(key=${event.getKey()})}">Tickets &amp; check-in</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${active == 'orders'} ? 'active'"
+               th:href="@{/administrator/orders(event=${event.getKey()})}">Orders</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${active == 'stats'} ? 'active'"
+               th:href="@{/sales/stats/event/{key}(key=${event.getKey()})}">Sales stats</a>
+        </li>
+    </ul>
+</div>
+</body>
+</html>

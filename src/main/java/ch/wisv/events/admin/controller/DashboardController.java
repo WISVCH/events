@@ -17,9 +17,6 @@ abstract class DashboardController {
     /** Object key event. */
     static final String OBJ_EVENT = "event";
 
-    /** Object key orders. */
-    static final String OBJ_ORDERS = "orders";
-
     /** Object key order. */
     static final String OBJ_ORDER = "order";
 
