@@ -48,6 +48,12 @@
                 <div class="col-auto">
                     <a th:href="@{'/administrator/events/overview/csv/' + ${event.getKey()} + '/'}" class="btn btn-secondary btn-block">export to csv</a>
                 </div>
+                <!-- Contact details of ticket holders who haven't been scanned yet, e.g. to remind them to come. -->
+                <div class="col-auto">
+                    <a th:href="@{/administrator/events/overview/csv/{key}/not-checked-in(key=${event.getKey()})}"
+                       class="btn btn-secondary btn-block"
+                       title="Name and e-mail of everyone with a ticket that hasn't been scanned yet">Export not checked in</a>
+                </div>
             </div>
 
             <div class="row">

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- The above 3 meta tags *must* come first in the head; any other head content must come *after* these tags -->
+    <meta name="description" content="">
+    <meta name="author" content="">
+    <!-- Icons -->
+    <link rel="apple-touch-icon" sizes="180x180" th:href="@{/icons/apple-touch-icon.png}">
+    <link rel="icon" type="image/png" sizes="32x32" th:href="@{/icons/favicon-32x32.png}">
+    <link rel="icon" type="image/png" sizes="16x16" th:href="@{/icons/favicon-16x16.png}">
+    <link rel="manifest" th:href="@{/icons/site.webmanifest}">
+    <link rel="mask-icon" th:href="@{/icons/safari-pinned-tab.svg}" color="#1e274a">
+    <link rel="shortcut icon" th:href="@{/icons/favicon.ico}">
+    <meta name="msapplication-TileColor" content="#2b5797">
+    <meta name="msapplication-config" th:content="@{/icons/browserconfig.xml}">
+    <meta name="theme-color" content="#ffffff">
+
+    <title>CH Events - Dashboard > No-shows</title>
+
+    <!--Bootstrap core CSS -->
+    <link th:href="@{/webjars/wisvch-bootstrap-theme/dist/css/bootstrap.min.css}" rel="stylesheet">
+    <link rel="stylesheet" href="https://use.typekit.net/uet5duo.css" integrity="sha384-Bg9blBrAm2v7bP2AhXtjHdM8p8EeT4YJLHwfJ/1O257DAiLyqhVtYdCB3dzdZsmb" crossorigin="anonymous">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+    <link th:href="@{/css/dashboard.css}" rel="stylesheet">
+    <link th:href="@{/css/wisvch-dashboard.css}" rel="stylesheet">
+
+    <link rel="stylesheet" th:href="@{/webjars/datatables/css/dataTables.bootstrap4.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/font-awesome/css/all.min.css}">
+</head>
+
+<body>
+<nav th:replace="~{fragments/header :: header}"></nav>
+
+<div class="container-fluid">
+    <div class="row">
+        <nav th:replace="~{admin/sidebar :: sidebar}"></nav>
+
+        <main class="col-sm-9 ml-sm-auto col-md-10 p-5" role="main">
+            <h1>No-shows</h1>
+            <p class="text-muted">
+                Members who had a ticket for an event but didn't show up, meaning none of their tickets for that
+                event was scanned. Only events that have ended and where tickets were scanned at the door count:
+                at events without scanning everyone would look like a no-show. Several tickets for one event count
+                as one event.
+            </p>
+
+            <div th:replace="~{fragments/messages :: messages}"></div>
+
+            <!-- A plain GET form: the filters end up in the URL, so a filtered view can be bookmarked or shared. -->
+            <form class="form-inline mb-3" method="get" th:action="@{/administrator/no-shows}" id="noShowFilter">
+                <label class="mr-2" for="months">Events in the last</label>
+                <select class="form-control mr-4" id="months" name="months">
+                    <option th:each="period : ${periods}" th:value="${period}" th:selected="${period == months}"
+                            th:text="${period == 0} ? 'all time' : ${period} + ' months'"></option>
+                </select>
+
+                <label class="mr-2" for="min">At least</label>
+                <input class="form-control mr-2" type="number" id="min" name="min" min="1" max="50" style="width: 5rem;"
+                       th:value="${min}">
+                <span class="mr-4">events with a ticket</span>
+
+                <div class="custom-control custom-checkbox mr-4">
+                    <input type="checkbox" class="custom-control-input" id="free" name="free" value="true"
+                           th:checked="${free}">
+                    <label class="custom-control-label" for="free">Free tickets only</label>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Show</button>
+            </form>
+
+            <div class="table-responsive">
+                <table id="noShowTable" class="table table-striped" style="width: 100%;">
+                    <thead class="thead-dark bg-primary">
+                    <tr>
+                        <th>Name</th>
+                        <th>E-mail</th>
+                        <th>Events</th>
+                        <th>Showed up</th>
+                        <th>No-shows</th>
+                        <th>Show-up rate</th>
+                        <th>Last no-show</th>
+                    </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Full jQuery (not slim): DataTables needs $.ajax to load rows from the server. -->
+<script th:src="@{/webjars/jquery/dist/jquery.min.js}"></script>
+<script th:src="@{/webjars/popper.js/dist/umd/popper.min.js}"></script>
+<script th:src="@{/webjars/bootstrap/dist/js/bootstrap.min.js}"></script>
+<script th:src="@{/webjars/datatables/js/jquery.dataTables.min.js}"></script>
+<script th:src="@{/webjars/datatables/js/dataTables.bootstrap4.min.js}"></script>
+<script th:inline="javascript">
+    $(document).ready(function () {
+        var dataUrl = /*[[@{/administrator/no-shows/data(months=${months},free=${free},min=${min})}]]*/ '/administrator/no-shows/data';
+        var customersUrl = /*[[@{/administrator/customers/}]]*/ '/administrator/customers/';
+
+        function escapeHtml(value) {
+            return $('<div>').text(value == null ? '' : String(value)).html()
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        // All rows come in one response; DataTables sorts, searches and pages them in the browser.
+        // (No double square brackets in this script: Thymeleaf would read them as an expression.)
+        var noShowsColumn = [4, 'desc'];
+        var table = $('#noShowTable');
+        table.DataTable({
+            ajax: {url: dataUrl},
+            pageLength: 50,
+            order: [noShowsColumn],
+            columns: [
+                {data: 'name', render: function (data, type, row) {
+                    return '<a class="text-reset" href="' + customersUrl + 'view/' + encodeURIComponent(row.customerKey) + '/">' +
+                        escapeHtml(row.name) + '</a>';
+                }},
+                {data: 'email', render: $.fn.dataTable.render.text()},
+                {data: 'events'},
+                {data: 'showedUp'},
+                {data: 'noShows'},
+                {data: 'showUpPercentage', render: function (data, type) {
+                    return type === 'display' ? escapeHtml(data + '%') : data;
+                }},
+                {data: 'lastNoShow', render: function (data, type, row) {
+                    return type === 'sort' || type === 'type' ? row.lastNoShowSortKey : escapeHtml(data);
+                }}
+            ],
+            language: {emptyTable: 'Nobody matches these filters.'},
+            createdRow: function (row, data) {
+                // Every row opens the customer.
+                $(row).attr('data-key', data.customerKey).css('cursor', 'pointer');
+            }
+        });
+
+        table.find('tbody').on('click', 'tr', function (e) {
+            var key = $(this).attr('data-key');
+            if (key && !$(e.target).closest('a').length) {
+                document.location = customersUrl + 'view/' + encodeURIComponent(key) + '/';
+            }
+        });
+    });
+</script>
+</body>
+</html>
