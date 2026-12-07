@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -48,7 +48,6 @@
                         <h6 class="card-header">Total events</h6>
                         <div class="card-body text-primary">
                             <h4 class="card-title">
-                                <small>no.</small>
                                 [[${totalEvents}]]
                             </h4>
                             <div class="progress mb-2">
@@ -60,7 +59,7 @@
                                 <small>
                                     <span th:class="((${increaseEvents} > 0) ? 'text-success' : 'text-danger')">
                                         <i th:class="'fa fa-arrow-' + ((${increaseEvents} > 0) ? 'up' : 'down')"></i>
-                                        <strong>[[${increaseEvents}]]%</strong>
+                                        <strong>[[${#fmt.percentAbs(increaseEvents)}]]</strong>
                                     </span>
                                     [[${increaseEvents} > 0 ? 'more' : 'less']] than this month last year
                                 </small>
@@ -73,7 +72,6 @@
                         <h6 class="card-header">Total number of customers</h6>
                         <div class="card-body text-primary">
                             <h4 class="card-title">
-                                <small>no.</small>
                                 [[${totalCustomers}]]
                             </h4>
                             <div class="progress mb-2">
@@ -85,7 +83,7 @@
                                 <small>
                                     <span th:class="((${increaseCustomers} > 0) ? 'text-success' : 'text-danger')">
                                         <i th:class="'fa fa-arrow-' + ((${increaseCustomers} > 0) ? 'up' : 'down')"></i>
-                                        <strong>[[${increaseCustomers}]]%</strong>
+                                        <strong>[[${#fmt.percentAbs(increaseCustomers)}]]</strong>
                                     </span>
                                     [[${increaseCustomers} > 0 ? 'more' : 'less']] than last month
                                 </small>
@@ -98,8 +96,7 @@
                         <h6 class="card-header">Average attendance rate past month</h6>
                         <div class="card-body text-primary">
                             <h4 class="card-title">
-                                [[${averageAttendanceRate}]]
-                                <small>%</small>
+                                [[${#fmt.percent(averageAttendanceRate)}]]
                             </h4>
                             <div class="progress mb-2">
                                 <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"
@@ -110,7 +107,7 @@
                                 <small>
                                     <span th:class="((${changeAttendanceRate} > 0) ? 'text-success' : 'text-danger')">
                                         <i th:class="'fa fa-arrow-' + ((${changeAttendanceRate} > 0) ? 'up' : 'down')"></i>
-                                        <strong>[[${changeAttendanceRate}]]%</strong>
+                                        <strong>[[${#fmt.percentAbs(changeAttendanceRate)}]]</strong>
                                     </span>
                                     [[${changeAttendanceRate} > 0 ? 'more' : 'less']] than previous board in the same month
                                 </small>
@@ -144,7 +141,7 @@
                                                  aria-valuemin="0"
                                                  th:aria-valuemax="${event.getTarget()}"
                                                  th:style="'width: ' + ${event.calcSoldProgress()} + '%;'"
-                                                 th:text="${event.calcSoldProgress()} + '%'">
+                                                 th:text="${#fmt.percent(event.calcSoldProgress())}">
                                                 59%
                                             </div>
                                         </div>
@@ -176,7 +173,7 @@
                                                  th:aria-valuenow="${event.value}"
                                                  aria-valuemin="0" aria-valuemax="100"
                                                  th:style="'width: ' + ${event.value} + '%;'"
-                                                 th:text="${event.value} + '%'">
+                                                 th:text="${#fmt.percent(event.value)}">
                                                 59%
                                             </div>
                                         </div>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -55,20 +55,20 @@
                             <div class="row form">
                                 <div class="form-group col-sm-12">
                                     <label>Payload URL
-                                        <input type="text" class="form-control" th:value="${webhook.getPayloadUrl()}"
+                                        <input type="text" class="form-control-plaintext" th:value="${webhook.getPayloadUrl()}"
                                                readonly>
                                     </label>
                                 </div>
                                 <div class="form-group col-sm-12">
                                     <label>LDAP group
-                                        <input type="text" class="form-control"
+                                        <input type="text" class="form-control-plaintext"
                                                th:value="${webhook.getLdapGroup().getName()}"
                                                readonly>
                                     </label>
                                 </div>
                                 <div class="form-group col-sm-12">
                                     <label>Secret
-                                        <input type="password" id="secret" class="form-control"
+                                        <input type="password" id="secret" class="form-control-plaintext"
                                                th:value="${webhook.getSecret()}" data-toggle="password" readonly>
                                     </label>
                                 </div>

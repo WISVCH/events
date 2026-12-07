@@ -75,7 +75,7 @@ public class EventServiceImpl implements EventService {
     }
 
     private static EventOverviewSearchTerm toSearchTerm(String word) {
-        // The overview prints dates as LocalDateTime#toString ("2024-03-01T19:00"); the database text uses a space.
+        // Dates are searched in their stored form, e.g. "2024-03-01" or "2024-03-01T19:00"; the database text uses a space.
         String dateNormalized = word.replaceAll("(\\d{4}-\\d{2}-\\d{2})t", "$1 ");
         List<LdapGroup> groups = Arrays.stream(LdapGroup.values())
                 .filter(group -> group.getName().toLowerCase(Locale.ROOT).contains(word))

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -55,11 +55,13 @@
                 <div class="col-12">
                     <div class="card-deck card-columns-tickets" th:if="${events.size() > 0}">
                         <div class="card mb-4" th:each="event: ${events}">
-                            <div class="card-body h-100">
-                                <div class="row h-100">
-                                    <div class="col-12 align-self-start mb-3">
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-12 mb-3">
                                         <div class="row">
-                                            <h5 class="col-12 card-title mb-1" th:text="${event.getTitle()}"></h5>
+                                            <h2 class="col-12 card-title mb-1 h5">
+                                                <a class="text-reset event-title-link" th:href="@{/{key}(key=${event.getKey()})}"><span th:text="${event.getTitle()}"></span> <i class="fas fa-chevron-right fa-xs" aria-hidden="true"></i></a>
+                                            </h2>
 
                                             <div class="col-12 mb-4">
                                                 <!--/*@thymesVar id="cat" type="ch.wisv.events.core.model.event.EventCategory"*/-->
@@ -70,7 +72,7 @@
 
                                             <div class="col-12">
                                                 <i class="far fa-fw fa-calendar-alt"></i>
-                                                <span th:text="${event.getStart().toLocalDate()} + ' @ ' + ${event.getStart().toLocalTime()}"></span>
+                                                <span th:text="${#fmt.dateTimeRange(event.getStart(), event.getEnding())}"></span>
                                             </div>
                                             <div class="col-12" th:if="${event.getLocation() != ''}">
                                                 <i class="fas fa-map-marker fa-fw"></i>
@@ -80,75 +82,42 @@
                                                 <i class="fas fa-info fa-fw"></i>
                                                 <span th:text="${event.getShortDescription()}" th:data-markdown="enable"></span>
                                             </div>
-                                        </div>
-                                    </div>
-                                    <div th:id="'event-' + ${event.getKey()}" class="carousel slide align-self-end w-100 "
-                                         th:if="${!event.hasExternalProductUrl()}"
-                                         data-ride="carousel">
-                                        <ol class="carousel-indicators">
-                                            <li th:data-target="'#event-' + ${event.getKey()}"
-                                                th:each="product, iter : ${event.getProducts()}"
-                                                th:data-slide-to="${iter.count - 1}"
-                                                th:classappend="${iter.count == 1 ? 'active' : ''}"></li>
-                                        </ol>
-                                        <div class="carousel-inner">
-                                            <div class="carousel-item"
-                                                 th:classappend="${iter.count == 1 ? 'active' : ''}"
-                                                 th:each="product, iter : ${event.getProducts()}">
-                                                <div class="card">
-                                                    <div class="card-body bg-light text-center">
-                                                        <h5 class="card-title my-0"
-                                                            th:text="${product.getTitle()}"></h5>
-                                                    </div>
-                                                    <div class="card-body bg-transparent text-center my-4"
-                                                         style="background-color: #f1f3f7;">
-                                                        <h1 th:text="'€' + ${#numbers.formatDecimal(product.getCost(), 1, 'POINT', 2, 'COMMA')}"
-                                                            th:if="${product.getCost() > 0}"></h1>
-                                                        <h1 th:if="${product.getCost() == 0}">FREE</h1>
-                                                        <small>
-                                                            Max [[${product.getMaxSoldPerCustomer()}]] ticket(s) per
-                                                            person.
-                                                        </small>
-                                                        <small th:if="${product.isChOnly()}">
-                                                            CH members only.
-                                                        </small>
-                                                    </div>
-
-                                                    <div class="card-footer text-center">
-                                                        <button class="btn btn-block btn-danger disabled btn-secondary"
-                                                                th:if="${product.isSoldOut() || event.isSoldOut()}"
-                                                                disabled>
-                                                            Sold out
-                                                        </button>
-                                                        <a th:if="${!product.isSoldOut() && !event.isSoldOut()}"
-                                                           href="#"
-                                                           class="btn btn-primary btn-block btn-shopping-basket"
-                                                           th:attr="data-product-key=${product.getKey()}, data-product-title=${product.getTitle()}, data-product-cost=${product.getCost()}, data-customer-limit=${product.getMaxSoldPerCustomer()}">
-                                                            Add to basket
-                                                        </a>
-                                                    </div>
-                                                </div>
+                                            <div class="col-12 mt-2">
+                                                <a th:href="@{/{key}(key=${event.getKey()})}">
+                                                    More info <i class="fas fa-arrow-right fa-fw" aria-hidden="true"></i>
+                                                </a>
                                             </div>
                                         </div>
-                                        <button class="carousel-control-prev" type="button"
-                                                th:data-target="'#event-' + ${event.getKey()}" data-slide="prev"
-                                                th:if="${event.getProducts().stream().count() > 1}">
-                                            <span class="carousel-control-prev-icon" aria-hidden="true">
-                                                <i class="fas fa-chevron-left"></i>
-                                            </span>
-                                            <span class="sr-only">Previous</span>
-                                        </button>
-                                        <button class="carousel-control-next" type="button"
-                                                th:data-target="'#event-' + ${event.getKey()}" data-slide="next"
-                                                th:if="${event.getProducts().stream().count() > 1}">
-                                            <span class="carousel-control-next-icon" aria-hidden="true">
-                                                <i class="fas fa-chevron-right"></i>
-                                            </span>
-                                            <span class="sr-only">Next</span>
-                                        </button>
+                                    </div>
+                                    <!-- Every ticket option of the event, so none is hidden, right below the event details. -->
+                                    <div class="col-12" th:if="${!event.hasExternalProductUrl()}">
+                                        <ul class="list-group">
+                                            <li class="list-group-item" th:each="product : ${event.getProducts()}">
+                                                <div class="d-flex justify-content-between align-items-baseline">
+                                                    <span class="font-weight-bold" th:text="${product.getTitle()}"></span>
+                                                    <span class="text-nowrap ml-2"
+                                                          th:text="${product.getCost() > 0} ? '€' + ${#numbers.formatDecimal(product.getCost(), 1, 'POINT', 2, 'COMMA')} : 'Free'"></span>
+                                                </div>
+                                                <small class="d-block text-muted mb-2">
+                                                    Max [[${product.getMaxSoldPerCustomer()}]] ticket(s) per person.
+                                                    <th:block th:if="${product.isChOnly()}">CH members only.</th:block>
+                                                </small>
+                                                <button class="btn btn-block btn-danger disabled btn-secondary"
+                                                        th:if="${product.isSoldOut() || event.isSoldOut()}"
+                                                        disabled>
+                                                    Sold out
+                                                </button>
+                                                <a th:if="${!product.isSoldOut() && !event.isSoldOut()}"
+                                                   href="#"
+                                                   class="btn btn-primary btn-block btn-shopping-basket"
+                                                   th:attr="data-product-key=${product.getKey()}, data-product-title=${product.getTitle()}, data-product-cost=${product.getCost()}, data-customer-limit=${product.getMaxSoldPerCustomer()}">
+                                                    Add to basket
+                                                </a>
+                                            </li>
+                                        </ul>
                                     </div>
                                     <div th:id="${event.getKey()}"
-                                         class="col-12 align-self-end"
+                                         class="col-12"
                                          th:if="${event.hasExternalProductUrl()}">
                                         <a th:href="${event.getExternalProductUrl()}"
                                            target="_blank"
@@ -234,10 +203,6 @@
 <script>
     jQuery(document).ready(function ($) {
         ShoppingBasket.init();
-
-        $(".carousel").carousel({
-            interval: false
-        });
     });
 </script>
 </body>

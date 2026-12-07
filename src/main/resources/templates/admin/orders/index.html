@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -66,8 +66,8 @@
                                th:text="${order.getOwner().getName()}" th:if="${order.getOwner() != null}"></a>
                         </td>
                         <td>
-                            <span th:each="orderProduct : ${order.getOrderProducts()}"
-                                  th:text="${orderProduct.getProduct().getTitle()} + ' (' + ${orderProduct.getAmount()} + 'x), '"></span>
+                            <span th:each="orderProduct, iter : ${order.getOrderProducts()}"
+                                  th:text="${orderProduct.getProduct().getTitle()} + ' (' + ${orderProduct.getAmount()} + 'x)' + (${iter.last} ? '' : ', ')"></span>
                         </td>
                         <td th:text="'€ ' + ${#numbers.formatDecimal(order.getAmount(), 1, 'POINT', 2, 'COMMA')}"></td>
                         <td th:text="${order.getStatus()}"></td>
@@ -75,7 +75,7 @@
                             <div class="btn-group" role="group" aria-label="...">
                                 <a th:href="@{'/administrator/orders/delete/' + ${order.getPublicReference()}}"
                                    th:onclick="'return confirm(\'Are you sure you want to delete order #' + ${order.getId()} + '?\');'"
-                                   class="btn btn-sm btn-danger">
+                                   class="btn btn-sm btn-danger" title="Delete" aria-label="Delete">
                                     <i class="far fa-fw fa-trash-alt"></i>
                                 </a>
                             </div>
