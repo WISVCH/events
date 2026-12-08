@@ -24,8 +24,15 @@
     <link th:href="@{/css/wisvch-dashboard.css}" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/webjars/font-awesome/css/all.min.css}">
     <style>
-        /* Product names stay readable: the theme sets buttons in capitals. */
-        .suggestion { text-transform: none; letter-spacing: normal; font-size: .8rem; }
+        /* Product names stay readable: the theme sets buttons in capitals. White with the theme's navy, and
+           filled navy on hover; the theme's own hover (pale background, grey text) needs !important to override. */
+        .suggestion {
+            text-transform: none; letter-spacing: normal; font-size: .8rem; font-weight: normal;
+            color: #1E274A; background-color: #fff; border: 1px solid #1E274A;
+        }
+        .suggestion:hover, .suggestion:focus {
+            color: #fff; background: #1E274A !important; border-color: #1E274A;
+        }
     </style>
 </head>
 
@@ -191,7 +198,7 @@
                                         </div>
                                         <div class="mt-1">
                                             <button th:each="suggestion : ${committee.glSuggestions()}" type="button"
-                                                    class="btn btn-sm btn-light border text-dark text-left text-wrap mr-1 mb-1 suggestion"
+                                                    class="btn btn-sm text-left text-wrap mr-1 mb-1 suggestion"
                                                     th:data-target="|committee-gl-${stat.index}|" th:data-value="${suggestion.value()}"
                                                     onclick="document.getElementById(this.dataset.target).value = this.dataset.value"
                                                     th:text="|${suggestion.value()} ← ${suggestion.source()}|"></button>
@@ -229,7 +236,7 @@
                                                    th:value="${missing.suggestedGlAccount()}">
                                             <div class="mt-1">
                                                 <button th:each="suggestion : ${missing.glSuggestions()}" type="button"
-                                                        class="btn btn-sm btn-light border text-dark text-left text-wrap mr-1 mb-1 suggestion"
+                                                        class="btn btn-sm text-left text-wrap mr-1 mb-1 suggestion"
                                                         th:data-target="|gl-${stat.index}|" th:data-value="${suggestion.value()}"
                                                         onclick="document.getElementById(this.dataset.target).value = this.dataset.value"
                                                         th:text="|${suggestion.value()} ← ${suggestion.source()}|"></button>
@@ -249,7 +256,7 @@
                                             </select>
                                             <div class="mt-1">
                                                 <button th:each="suggestion : ${missing.vatSuggestions()}" type="button"
-                                                        class="btn btn-sm btn-light border text-dark text-left text-wrap mr-1 mb-1 suggestion"
+                                                        class="btn btn-sm text-left text-wrap mr-1 mb-1 suggestion"
                                                         th:data-target="|vat-${stat.index}|" th:data-value="${suggestion.value().getCode()}"
                                                         onclick="document.getElementById(this.dataset.target).value = this.dataset.value"
                                                         th:text="|${suggestion.value().getCode()} ← ${suggestion.source()}|"></button>
