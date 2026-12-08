@@ -27,14 +27,6 @@ public interface MailService {
     void sendTransferConfirmation(Ticket ticket, Customer oldCustomer, Customer newCustomer);
 
     /**
-     * Method mails about a payment error.
-     *
-     * @param subject   of type String
-     * @param exception of type Exception
-     */
-    void sendError(String subject, Exception exception);
-
-    /**
      * Send mail about order reservation.
      *
      * @param order of type Order

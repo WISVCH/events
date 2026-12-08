@@ -13,7 +13,6 @@ import ch.wisv.events.core.model.order.OrderProduct;
 import ch.wisv.events.core.model.order.OrderStatus;
 import ch.wisv.events.core.model.order.PaymentMethod;
 import ch.wisv.events.core.model.product.Product;
-import ch.wisv.events.core.service.mail.MailService;
 import ch.wisv.events.core.service.order.OrderService;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -49,7 +48,7 @@ public class PaymentsServiceImplTest extends MockitoTest {
      */
     @Before
     public void setUp() {
-        this.paymentsService = new PaymentsServiceImpl(orderService, mollie, mock(MailService.class));
+        this.paymentsService = new PaymentsServiceImpl(orderService, mollie);
     }
 
     @After
