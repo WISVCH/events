@@ -11,7 +11,7 @@
             <span th:text="${event.getTitle()}"></span>
             <span th:if="${event.getPublished() != T(ch.wisv.events.core.model.event.EventStatus).PUBLISHED}"
                   class="badge align-middle h6"
-                  th:classappend="${event.getPublished().isOpenToBuyers()} ? 'badge-info' : 'badge-secondary'"
+                  th:classappend="${event.getPublished().isOpenToBuyers()} ? 'badge-info text-white' : 'badge-secondary'"
                   th:text="${event.getPublished().getDisplayName()}"></span>
         </h1>
         <div th:if="${event.getPublished().isOpenToBuyers()}">
