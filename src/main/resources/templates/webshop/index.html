@@ -65,8 +65,9 @@
 
                                             <div class="col-12 mb-4">
                                                 <!--/*@thymesVar id="cat" type="ch.wisv.events.core.model.event.EventCategory"*/-->
-                                                <div class="badge badge-secondary text-white"
+                                                <div class="badge"
                                                      th:each="cat : ${event.getCategories()}"
+                                                     th:classappend="'badge-category-' + ${#strings.toLowerCase(cat.name())}"
                                                      th:text="${cat.getDisplayName()}"></div>
                                             </div>
 

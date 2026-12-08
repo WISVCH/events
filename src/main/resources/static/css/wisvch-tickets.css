@@ -247,3 +247,23 @@ and also iPads specifically.
     color: #40556a;
 }
 
+/* Event category badges, in the same colours as the categories on the CH website. */
+.badge-category-career {
+    background-color: #E8308A;
+    color: #fff;
+}
+
+.badge-category-educational {
+    background-color: #2AA1A9;
+    color: #fff;
+}
+
+.badge-category-social {
+    background-color: #EE7203;
+    color: #fff;
+}
+
+.badge-category-association {
+    background-color: #90B6CB;
+    color: #1e2a36;
+}
