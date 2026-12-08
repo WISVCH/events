@@ -392,14 +392,14 @@ public class DashboardEventController extends DashboardController {
     }
 
     /**
-     * Get request to delete event by Key.
+     * Post request to delete event by Key.
      *
      * @param redirect of type RedirectAttributes
      * @param key      PathVariable key of the Event
      *
      * @return redirect
      */
-    @GetMapping("/delete/{key}")
+    @PostMapping("/delete/{key}")
     public String deleteEvent(RedirectAttributes redirect, @PathVariable String key) {
         try {
             Event event = eventService.getByKey(key);

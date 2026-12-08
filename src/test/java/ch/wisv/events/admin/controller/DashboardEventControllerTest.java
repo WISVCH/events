@@ -24,6 +24,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -808,7 +809,7 @@ public class DashboardEventControllerTest extends ControllerTest {
     public void testDelete() throws Exception {
         Event event = this.createEvent();
 
-        mockMvc.perform(get("/administrator/events/delete/" + event.getKey()))
+        mockMvc.perform(post("/administrator/events/delete/" + event.getKey()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/administrator/events"))
                 .andExpect(flash().attribute("success", "Event " + event.getTitle() + " has been deleted!"));
@@ -816,9 +817,17 @@ public class DashboardEventControllerTest extends ControllerTest {
 
     @Test
     public void testDeleteNotFound() throws Exception {
-        mockMvc.perform(get("/administrator/events/delete/not-found"))
+        mockMvc.perform(post("/administrator/events/delete/not-found"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/administrator/events"))
                 .andExpect(flash().attribute("error", "Event with key not-found not found!"));
+    }
+
+    @Test
+    public void testDeleteGetIsNotAllowed() throws Exception {
+        Event event = this.createEvent();
+
+        mockMvc.perform(get("/administrator/events/delete/" + event.getKey()))
+                .andExpect(status().isMethodNotAllowed());
     }
 }

@@ -221,7 +221,7 @@ public class DashboardCustomerController extends DashboardController {
      *
      * @return redirect
      */
-    @GetMapping("/delete/{key}")
+    @PostMapping("/delete/{key}")
     public String delete(RedirectAttributes redirect, @PathVariable String key) {
         try {
             Customer customer = customerService.getByKey(key);

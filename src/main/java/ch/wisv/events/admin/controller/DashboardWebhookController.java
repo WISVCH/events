@@ -161,14 +161,14 @@ public class DashboardWebhookController extends DashboardController {
     }
 
     /**
-     * Update a existing vendor.
+     * Post request to delete a webhook.
      *
      * @param redirect RedirectAttributes
-     * @param key      Vendor model with the needed information
+     * @param key      key of the Webhook
      *
-     * @return redirect to edit page
+     * @return redirect
      */
-    @GetMapping("/delete/{key}")
+    @PostMapping("/delete/{key}")
     public String delete(RedirectAttributes redirect, @PathVariable String key) {
         try {
             Webhook webhook = webhookService.getByKey(key);

@@ -295,24 +295,33 @@ public class DashboardCustomerControllerTest extends ControllerTest {
     }
 
     @Test
-    public void testDeleteGet() throws Exception {
+    public void testDeletePost() throws Exception {
         Customer customer = this.createCustomer();
         customerRepository.saveAndFlush(customer);
 
-        mockMvc.perform(get("/administrator/customers/delete/" + customer.getKey()))
+        mockMvc.perform(post("/administrator/customers/delete/" + customer.getKey()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/administrator/customers"))
                 .andExpect(flash().attribute("success", "Customer with name " + customer.getName() + " has been deleted!"));
     }
 
     @Test
-    public void testDeleteGetNotFound() throws Exception {
+    public void testDeletePostNotFound() throws Exception {
         Customer customer = this.createCustomer();
         customerRepository.saveAndFlush(customer);
 
-        mockMvc.perform(get("/administrator/customers/delete/not-found"))
+        mockMvc.perform(post("/administrator/customers/delete/not-found"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/administrator/customers"))
                 .andExpect(flash().attribute("error", "Customer with key not-found not found!"));
+    }
+
+    @Test
+    public void testDeleteGetIsNotAllowed() throws Exception {
+        Customer customer = this.createCustomer();
+        customerRepository.saveAndFlush(customer);
+
+        mockMvc.perform(get("/administrator/customers/delete/" + customer.getKey()))
+                .andExpect(status().isMethodNotAllowed());
     }
 }
