@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 public interface TreasurerData {
     int getProductId();
     String getEventTitle();
-    int getOrganizedBy();
+    String getOrganizedBy();
     String getProductTitle();
     double getPrice();
     int getAmount();

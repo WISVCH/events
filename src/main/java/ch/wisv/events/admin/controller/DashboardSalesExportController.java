@@ -123,7 +123,7 @@ public class DashboardSalesExportController extends DashboardController {
                 AggregatedProduct product = new AggregatedProduct();
 
                 product.eventTitle = data.getEventTitle();
-                product.organizedBy = LdapGroup.intToString(data.getOrganizedBy());
+                product.organizedBy = LdapGroup.valueOf(data.getOrganizedBy()).getName();
                 product.productTitle = data.getProductTitle();
                 product.totalIncome = data.getPrice() * data.getAmount();
                 product.totalAmount = data.getAmount();
