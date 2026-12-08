@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- The above 3 meta tags *must* come first in the head; any other head content must come *after* these tags -->
+    <meta name="description" content="">
+    <meta name="author" content="">
+    <!-- Icons -->
+    <link rel="apple-touch-icon" sizes="180x180" th:href="@{/icons/apple-touch-icon.png}">
+    <link rel="icon" type="image/png" sizes="32x32" th:href="@{/icons/favicon-32x32.png}">
+    <link rel="icon" type="image/png" sizes="16x16" th:href="@{/icons/favicon-16x16.png}">
+    <link rel="manifest" th:href="@{/icons/site.webmanifest}">
+    <link rel="mask-icon" th:href="@{/icons/safari-pinned-tab.svg}" color="#1e274a">
+    <link rel="shortcut icon" th:href="@{/icons/favicon.ico}">
+    <meta name="msapplication-TileColor" content="#2b5797">
+    <meta name="msapplication-config" th:content="@{/icons/browserconfig.xml}">
+    <meta name="theme-color" content="#ffffff">
+
+    <title>CH Events - Dashboard > Committees</title>
+
+    <!--Bootstrap core CSS -->
+    <link th:href="@{/webjars/wisvch-bootstrap-theme/dist/css/bootstrap.min.css}" rel="stylesheet">
+    <link rel="stylesheet" href="https://use.typekit.net/uet5duo.css" integrity="sha384-Bg9blBrAm2v7bP2AhXtjHdM8p8EeT4YJLHwfJ/1O257DAiLyqhVtYdCB3dzdZsmb" crossorigin="anonymous">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+    <link th:href="@{/css/dashboard.css}" rel="stylesheet">
+    <link th:href="@{/css/wisvch-dashboard.css}" rel="stylesheet">
+
+    <link rel="stylesheet" th:href="@{/webjars/datatables/css/dataTables.bootstrap4.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/font-awesome/css/all.min.css}">
+</head>
+
+<body>
+<nav th:replace="~{fragments/header :: header}"></nav>
+
+<div class="container-fluid">
+    <div class="row">
+        <nav th:replace="~{admin/sidebar :: sidebar}"></nav>
+
+        <main class="col-sm-9 ml-sm-auto col-md-10 p-5" role="main">
+            <h1>Committees
+                <a class="badge badge-primary" th:href="@{/administrator/committees/create}">
+                    <i class="fa fa-plus" aria-hidden="true"></i> New
+                </a>
+            </h1>
+            <p class="text-muted">
+                Committees organize events, own webhooks, and can sell and scan tickets for their own events. A user
+                belongs to a committee when their CH login includes its group name.
+            </p>
+
+            <div th:replace="~{fragments/messages :: messages}"></div>
+
+            <div class="table-responsive">
+                <table id="committeeTable" class="table table-striped">
+                    <thead class="thead-dark bg-primary">
+                    <tr>
+                        <th>Name</th>
+                        <th>Group name</th>
+                        <th>Events</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <!--/*@thymesVar id="committee" type="ch.wisv.events.core.model.committee.Committee"*/-->
+                    <tr th:each="committee : ${committees}">
+                        <td th:text="${committee.getDisplayName()}"></td>
+                        <td><code th:text="${committee.getName()}"></code></td>
+                        <td th:text="${eventCounts.getOrDefault(committee.getName(), 0L)}"></td>
+                        <td>
+                            <span th:if="${committee.isActive()}" class="badge badge-success">Active</span>
+                            <span th:unless="${committee.isActive()}" class="badge badge-secondary">Inactive</span>
+                        </td>
+                        <td>
+                            <div class="btn-group" role="group" aria-label="Actions">
+                                <a th:href="@{/administrator/committees/edit/{name}(name=${committee.getName()})}"
+                                   class="btn btn-sm btn-info" title="Edit" aria-label="Edit">
+                                    <i class="fas fa-fw fa-edit"></i>
+                                </a>
+                                <form th:if="${eventCounts.getOrDefault(committee.getName(), 0L) == 0}"
+                                      th:action="@{/administrator/committees/delete/{name}(name=${committee.getName()})}"
+                                      method="post" class="d-inline"
+                                      th:data-confirm-delete="|Are you sure you want to delete ${committee.getDisplayName()}?|"
+                                      onsubmit="return confirm(this.getAttribute('data-confirm-delete'))">
+                                    <button type="submit" class="btn btn-sm btn-danger ml-2" title="Delete" aria-label="Delete">
+                                        <i class="far fa-fw fa-trash-alt"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/webjars/jquery/dist/jquery.slim.min.js}"></script>
+<script th:src="@{/webjars/popper.js/dist/umd/popper.min.js}"></script>
+<script th:src="@{/webjars/bootstrap/dist/js/bootstrap.min.js}"></script>
+</body>
+</html>

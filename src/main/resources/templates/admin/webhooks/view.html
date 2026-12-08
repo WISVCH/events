@@ -60,9 +60,9 @@
                                     </label>
                                 </div>
                                 <div class="form-group col-sm-12">
-                                    <label>LDAP group
+                                    <label>Committee
                                         <input type="text" class="form-control-plaintext"
-                                               th:value="${webhook.getLdapGroup().getName()}"
+                                               th:value="${@committees.displayName(webhook.getLdapGroup())}"
                                                readonly>
                                     </label>
                                 </div>

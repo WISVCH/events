@@ -31,14 +31,14 @@ public record EventTableRow(
         double reservedProgress
 ) {
 
-    public static EventTableRow of(EventOverviewRow row, LocalDateTime now) {
+    public static EventTableRow of(EventOverviewRow row, LocalDateTime now, java.util.function.Function<String, String> committeeName) {
         return new EventTableRow(
                 row.key(),
                 row.title(),
                 Formats.FMT.dateTime(row.start()),
                 timing(row.start(), row.ending(), now),
                 row.published() == null ? "" : row.published().getDisplayName(),
-                row.organizedBy() == null ? "" : row.organizedBy().getName(),
+                row.organizedBy() == null ? "" : committeeName.apply(row.organizedBy()),
                 row.sold(),
                 row.target(),
                 row.calcSoldProgress(),

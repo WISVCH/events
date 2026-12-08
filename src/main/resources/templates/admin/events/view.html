@@ -166,7 +166,7 @@
                                 <div class="form-group col-12">
                                     <label>Organized by
                                         <input type="text" class="form-control-plaintext"
-                                               th:value="${event.getOrganizedBy().getName()}"
+                                               th:value="${@committees.displayName(event.getOrganizedBy())}"
                                                readonly>
                                     </label>
                                 </div>

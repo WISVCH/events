@@ -4,7 +4,6 @@ import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.event.EventCategory;
 import ch.wisv.events.core.model.event.EventStatus;
 import ch.wisv.events.core.repository.EventRepository;
-import ch.wisv.events.utils.LdapGroup;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,7 +40,7 @@ public class EventRepositoryTest {
                 startOfToday.plusHours(1),
                 startOfToday.plusHours(2),
                 EventStatus.PUBLISHED,
-                LdapGroup.WIFI
+                "WIFI"
         );
         eventRepository.saveAndFlush(event);
 
@@ -60,7 +59,7 @@ public class EventRepositoryTest {
                 startOfToday.plusHours(1),
                 startOfToday.plusHours(2),
                 EventStatus.NOT_PUBLISHED,
-                LdapGroup.WIFI
+                "WIFI"
         );
         eventRepository.saveAndFlush(event);
 
@@ -79,7 +78,7 @@ public class EventRepositoryTest {
                 startOfToday.plusHours(1),
                 startOfToday.plusHours(2),
                 EventStatus.CONCEPT,
-                LdapGroup.WIFI
+                "WIFI"
         );
         eventRepository.saveAndFlush(event);
 
@@ -97,14 +96,14 @@ public class EventRepositoryTest {
                 startOfToday.plusHours(1),
                 startOfToday,
                 EventStatus.PUBLISHED,
-                LdapGroup.WIFI
+                "WIFI"
         );
         Event excludedBeforeBoundary = createEvent(
                 "Boundary excluded",
                 startOfToday.plusHours(2),
                 startOfToday.minusSeconds(1),
                 EventStatus.PUBLISHED,
-                LdapGroup.WIFI
+                "WIFI"
         );
         eventRepository.saveAllAndFlush(List.of(includedBoundary, excludedBeforeBoundary));
 
@@ -123,14 +122,14 @@ public class EventRepositoryTest {
                 startOfToday.plusHours(3),
                 startOfToday.plusDays(1),
                 EventStatus.PUBLISHED,
-                LdapGroup.WIFI
+                "WIFI"
         );
         Event earlier = createEvent(
                 "Earlier",
                 startOfToday.plusHours(1),
                 startOfToday.plusDays(1),
                 EventStatus.NOT_PUBLISHED,
-                LdapGroup.BT
+                "BT"
         );
         eventRepository.saveAllAndFlush(List.of(later, earlier));
 
@@ -150,18 +149,18 @@ public class EventRepositoryTest {
                 startOfToday.plusHours(2),
                 startOfToday.plusDays(1),
                 EventStatus.PUBLISHED,
-                LdapGroup.WIFI
+                "WIFI"
         );
         Event excludedOtherGroup = createEvent(
                 "Excluded other group",
                 startOfToday.plusHours(3),
                 startOfToday.plusDays(1),
                 EventStatus.PUBLISHED,
-                LdapGroup.BT
+                "BT"
         );
         eventRepository.saveAllAndFlush(List.of(included, excludedOtherGroup));
 
-        List<Event> result = findSalesVisibleEventsForGroups(startOfToday, List.of(LdapGroup.WIFI));
+        List<Event> result = findSalesVisibleEventsForGroups(startOfToday, List.of("WIFI"));
 
         assertEquals(1, result.size());
         assertEquals("Included wifi", result.get(0).getTitle());
@@ -176,18 +175,18 @@ public class EventRepositoryTest {
                 startOfToday.plusHours(1),
                 startOfToday.plusDays(1),
                 EventStatus.CONCEPT,
-                LdapGroup.WIFI
+                "WIFI"
         );
         Event excludedOld = createEvent(
                 "Excluded old wifi",
                 startOfToday.plusHours(2),
                 startOfToday.minusSeconds(1),
                 EventStatus.PUBLISHED,
-                LdapGroup.WIFI
+                "WIFI"
         );
         eventRepository.saveAllAndFlush(List.of(excludedConcept, excludedOld));
 
-        List<Event> result = findSalesVisibleEventsForGroups(startOfToday, List.of(LdapGroup.WIFI));
+        List<Event> result = findSalesVisibleEventsForGroups(startOfToday, List.of("WIFI"));
 
         assertFalse(result.stream().anyMatch(event -> event.getTitle().equals("Excluded concept wifi")));
         assertFalse(result.stream().anyMatch(event -> event.getTitle().equals("Excluded old wifi")));
@@ -201,7 +200,7 @@ public class EventRepositoryTest {
         );
     }
 
-    private List<Event> findSalesVisibleEventsForGroups(LocalDateTime from, List<LdapGroup> groups) {
+    private List<Event> findSalesVisibleEventsForGroups(LocalDateTime from, List<String> groups) {
         return eventRepository.findAllSalesVisibleEventsByOrganizedByIn(
                 from,
                 List.of(EventStatus.PUBLISHED, EventStatus.NOT_PUBLISHED),
@@ -214,7 +213,7 @@ public class EventRepositoryTest {
             LocalDateTime start,
             LocalDateTime ending,
             EventStatus status,
-            LdapGroup organizedBy
+            String organizedBy
     ) {
         Event event = new Event();
         event.setTitle(title);

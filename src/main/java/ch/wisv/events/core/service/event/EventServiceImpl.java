@@ -1,5 +1,6 @@
 package ch.wisv.events.core.service.event;
 
+import ch.wisv.events.core.service.committee.CommitteeService;
 import ch.wisv.events.core.admin.Attendance;
 import ch.wisv.events.core.exception.normal.EventInvalidException;
 import ch.wisv.events.core.exception.normal.EventNotFoundException;
@@ -15,7 +16,6 @@ import ch.wisv.events.core.repository.EventOverviewSearchTerm;
 import ch.wisv.events.core.repository.EventRepository;
 import ch.wisv.events.core.repository.OverviewSearch;
 import ch.wisv.events.core.service.product.ProductService;
-import ch.wisv.events.utils.LdapGroup;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
@@ -41,6 +41,9 @@ public class EventServiceImpl implements EventService {
     /** ProductRepository. */
     private final ProductService productService;
 
+    /** CommitteeService. */
+    private final CommitteeService committeeService;
+
     /** Image location. */
     @Value("${wisvch.events.image.path}")
     private String imageLocation;
@@ -52,9 +55,10 @@ public class EventServiceImpl implements EventService {
      * @param productService  of type ProductService
      */
     @Autowired
-    public EventServiceImpl(EventRepository eventRepository, ProductService productService) {
+    public EventServiceImpl(EventRepository eventRepository, ProductService productService, CommitteeService committeeService) {
         this.eventRepository = eventRepository;
         this.productService = productService;
+        this.committeeService = committeeService;
     }
 
     /**
@@ -71,18 +75,16 @@ public class EventServiceImpl implements EventService {
             String search, EventOverviewPeriod period, LocalDateTime now, Pageable pageable
     ) {
         List<EventOverviewSearchTerm> terms = OverviewSearch.words(search).stream()
-                .map(EventServiceImpl::toSearchTerm)
+                .map(this::toSearchTerm)
                 .toList();
 
         return eventRepository.findOverview(terms, period, now, pageable);
     }
 
-    private static EventOverviewSearchTerm toSearchTerm(String word) {
+    private EventOverviewSearchTerm toSearchTerm(String word) {
         // Dates are searched in their stored form, e.g. "2024-03-01" or "2024-03-01T19:00"; the database text uses a space.
         String dateNormalized = word.replaceAll("(\\d{4}-\\d{2}-\\d{2})t", "$1 ");
-        List<LdapGroup> groups = Arrays.stream(LdapGroup.values())
-                .filter(group -> group.getName().toLowerCase(Locale.ROOT).contains(word))
-                .toList();
+        List<String> groups = committeeService.namesMatching(word);
         List<EventStatus> statuses = Arrays.stream(EventStatus.values())
                 .filter(status -> status.name().toLowerCase(Locale.ROOT).contains(word)
                         || status.getDisplayName().toLowerCase(Locale.ROOT).contains(word))
@@ -290,6 +292,10 @@ public class EventServiceImpl implements EventService {
 
         if (event.getStart().isAfter(event.getEnding())) {
             throw new EventInvalidException("Starting time should be before the ending time");
+        }
+
+        if (!committeeService.exists(event.getOrganizedBy())) {
+            throw new EventInvalidException("Choose the committee that organizes the event.");
         }
 
         if (event.getTarget() == null || event.getTarget().equals(0)) {

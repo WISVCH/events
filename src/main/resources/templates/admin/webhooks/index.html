@@ -52,7 +52,7 @@
                     <thead class="thead-dark bg-primary">
                     <tr>
                         <th>Payload URL</th>
-                        <th>LDAP group</th>
+                        <th>Committee</th>
                         <th>Actions</th>
                     </tr>
                     </thead>
@@ -60,7 +60,7 @@
                     <!--/*@thymesVar id="webhook" type="ch.wisv.events.core.model.webhook.Webhook"*/-->
                     <tr th:each="webhook : ${webhooks}" th:attr="data-key=${webhook.getKey()}">
                         <td th:text="${webhook.getPayloadUrl()}"></td>
-                        <td th:text="${webhook.getLdapGroup()}"></td>
+                        <td th:text="${@committees.displayName(webhook.getLdapGroup())}"></td>
                         <td>
                             <div class="btn-group" role="group" aria-label="...">
                                 <a th:href="@{'/administrator/webhooks/edit/' + ${webhook.getKey()}}" class="btn btn-sm btn-info" title="Edit" aria-label="Edit">

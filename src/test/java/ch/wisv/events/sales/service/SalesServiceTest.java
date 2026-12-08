@@ -9,7 +9,6 @@ import ch.wisv.events.core.model.order.*;
 import ch.wisv.events.core.model.product.Product;
 import ch.wisv.events.core.repository.EventRepository;
 import ch.wisv.events.core.service.order.OrderService;
-import ch.wisv.events.utils.LdapGroup;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -91,8 +90,8 @@ public class SalesServiceTest extends MockitoTest {
         List<Event> events = new ArrayList<>();
         events.add(event);
 
-        List<LdapGroup> ldapGroups = new ArrayList<>();
-        ldapGroups.add(LdapGroup.BESTUUR);
+        List<String> ldapGroups = new ArrayList<>();
+        ldapGroups.add("BESTUUR");
 
         when(eventRepository.findAllSalesVisibleEvents(any(LocalDateTime.class), anyCollection())).thenReturn(events);
 
@@ -121,8 +120,8 @@ public class SalesServiceTest extends MockitoTest {
         List<Event> events = new ArrayList<>();
         events.add(event);
 
-        List<LdapGroup> ldapGroups = new ArrayList<>();
-        ldapGroups.add(LdapGroup.WIFI);
+        List<String> ldapGroups = new ArrayList<>();
+        ldapGroups.add("WIFI");
 
         when(eventRepository.findAllSalesVisibleEventsByOrganizedByIn(any(LocalDateTime.class), anyCollection(), anyCollection()))
                 .thenReturn(new ArrayList<>());
@@ -151,8 +150,8 @@ public class SalesServiceTest extends MockitoTest {
         List<Event> events = new ArrayList<>();
         events.add(event);
 
-        List<LdapGroup> ldapGroups = new ArrayList<>();
-        ldapGroups.add(LdapGroup.WIFI);
+        List<String> ldapGroups = new ArrayList<>();
+        ldapGroups.add("WIFI");
 
         when(eventRepository.findAllSalesVisibleEventsByOrganizedByIn(any(LocalDateTime.class), anyCollection(), anyCollection()))
                 .thenReturn(events);
@@ -200,8 +199,8 @@ public class SalesServiceTest extends MockitoTest {
     public void testHasAccessToEventAsAdminRole() {
         Customer customer = mock(Customer.class);
         Event event = mock(Event.class);
-        when(event.getOrganizedBy()).thenReturn(LdapGroup.BT);
-        when(customer.getLdapGroups()).thenReturn(List.of(LdapGroup.WIFI));
+        when(event.getOrganizedBy()).thenReturn("BT");
+        when(customer.getLdapGroups()).thenReturn(List.of("WIFI"));
 
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
                 "admin",
@@ -216,8 +215,8 @@ public class SalesServiceTest extends MockitoTest {
     public void testHasAccessToEventAsGroupMember() {
         Customer customer = mock(Customer.class);
         Event event = mock(Event.class);
-        when(event.getOrganizedBy()).thenReturn(LdapGroup.WIFI);
-        when(customer.getLdapGroups()).thenReturn(List.of(LdapGroup.WIFI));
+        when(event.getOrganizedBy()).thenReturn("WIFI");
+        when(customer.getLdapGroups()).thenReturn(List.of("WIFI"));
 
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
                 "user",
@@ -232,8 +231,8 @@ public class SalesServiceTest extends MockitoTest {
     public void testHasAccessToEventDeniedForNonMatchingGroup() {
         Customer customer = mock(Customer.class);
         Event event = mock(Event.class);
-        when(event.getOrganizedBy()).thenReturn(LdapGroup.WIFI);
-        when(customer.getLdapGroups()).thenReturn(List.of(LdapGroup.BT));
+        when(event.getOrganizedBy()).thenReturn("WIFI");
+        when(customer.getLdapGroups()).thenReturn(List.of("BT"));
 
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
                 "user",

@@ -5,7 +5,6 @@ import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.event.EventCategory;
 import ch.wisv.events.core.model.event.EventStatus;
 import ch.wisv.events.core.model.webhook.Webhook;
-import ch.wisv.events.utils.LdapGroup;
 import jakarta.persistence.EntityManager;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -23,7 +22,7 @@ import java.util.List;
 import static org.junit.Assert.assertEquals;
 
 /**
- * Committees (LdapGroup) must be stored by name, so reordering or inserting enum values cannot change them.
+ * Committees must be stored by name, so they cannot change when the list of committees changes.
  */
 @RunWith(SpringRunner.class)
 @DataJpaTest
@@ -55,7 +54,7 @@ public class CommitteeStorageTest {
         event.setEnding(LocalDateTime.now().plusDays(2));
         event.setTarget(10);
         event.setPublished(EventStatus.PUBLISHED);
-        event.setOrganizedBy(LdapGroup.BEHEER);
+        event.setOrganizedBy("BEHEER");
         event.setCategories(List.of(EventCategory.SOCIAL));
         event = eventRepository.saveAndFlush(event);
 
@@ -70,7 +69,7 @@ public class CommitteeStorageTest {
     @Test
     public void testCustomerLdapGroupsAreStoredByName() {
         Customer customer = new Customer("sub-committee", "Christiaan", "committee@example.com", null);
-        customer.setLdapGroups(new ArrayList<>(List.of(LdapGroup.BEHEER, LdapGroup.PUZZLEPIECIE)));
+        customer.setLdapGroups(new ArrayList<>(List.of("BEHEER", "PUZZLEPIECIE")));
         customer = customerRepository.saveAndFlush(customer);
 
         @SuppressWarnings("unchecked")
@@ -86,7 +85,7 @@ public class CommitteeStorageTest {
     public void testWebhookLdapGroupIsStoredByName() {
         Webhook webhook = new Webhook();
         webhook.setPayloadUrl("https://example.com/hook");
-        webhook.setLdapGroup(LdapGroup.WIFI);
+        webhook.setLdapGroup("WIFI");
         webhook = webhookRepository.saveAndFlush(webhook);
 
         Object stored = entityManager

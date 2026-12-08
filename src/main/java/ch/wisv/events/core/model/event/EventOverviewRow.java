@@ -1,6 +1,5 @@
 package ch.wisv.events.core.model.event;
 
-import ch.wisv.events.utils.LdapGroup;
 import java.time.LocalDateTime;
 
 /**
@@ -23,7 +22,7 @@ public record EventOverviewRow(
         LocalDateTime start,
         LocalDateTime ending,
         EventStatus published,
-        LdapGroup organizedBy,
+        String organizedBy,
         Integer target,
         long sold,
         long reserved

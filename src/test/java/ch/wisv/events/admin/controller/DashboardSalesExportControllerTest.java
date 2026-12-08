@@ -34,6 +34,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 public class DashboardSalesExportControllerTest extends ControllerTest {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private ch.wisv.events.core.service.committee.CommitteeService committeeService;
+
+
     @Test
     public void testIndex() throws Exception {
         mockMvc.perform(get("/administrator/salesexport"))
@@ -68,13 +72,13 @@ public class DashboardSalesExportControllerTest extends ControllerTest {
         paymentMethods.add(order1.getPaymentMethod().toInt());
         List<TreasurerData> treasurerData = orderRepository.findallPaymentsByMonth(LocalDate.now().getMonthValue(), LocalDate.now().getYear(), paymentMethods, false);
 
-        Map<Integer, AggregatedProduct> map = DashboardSalesExportController.aggregateOrders(treasurerData);
+        Map<Integer, AggregatedProduct> map = DashboardSalesExportController.aggregateOrders(treasurerData, name -> "Display " + name);
 
         
         assertTrue(map.containsKey(product1.getId()));
         AggregatedProduct aggrProduct1 = map.get(product1.getId());
         assertEquals(event.toString(), aggrProduct1.eventTitle);
-        assertEquals(event.getOrganizedBy().getName(), aggrProduct1.organizedBy);
+        assertEquals("Display " + event.getOrganizedBy(), aggrProduct1.organizedBy);
         assertEquals(product1.getTitle(), aggrProduct1.productTitle);
         assertEquals((Double) (3*(product1.getCost())), aggrProduct1.totalIncome);
         assertEquals((Integer) 3, aggrProduct1.totalAmount);
@@ -100,7 +104,7 @@ public class DashboardSalesExportControllerTest extends ControllerTest {
 
         AggregatedProduct aggregatedProduct1 = new AggregatedProduct();
         aggregatedProduct1.eventTitle = event.getTitle();
-        aggregatedProduct1.organizedBy = event.getOrganizedBy().getName();
+        aggregatedProduct1.organizedBy = committeeService.displayName(event.getOrganizedBy());
         aggregatedProduct1.productTitle = product1.getTitle();
         aggregatedProduct1.vatRate = product1.getVatRate().name();
         aggregatedProduct1.price = product1.getCost();
@@ -116,7 +120,7 @@ public class DashboardSalesExportControllerTest extends ControllerTest {
 
         AggregatedProduct aggregatedProduct2 = new AggregatedProduct();
         aggregatedProduct2.eventTitle = event.getTitle();
-        aggregatedProduct2.organizedBy = event.getOrganizedBy().getName();
+        aggregatedProduct2.organizedBy = committeeService.displayName(event.getOrganizedBy());
         aggregatedProduct2.productTitle = product2.getTitle();
         aggregatedProduct2.vatRate = product2.getVatRate().name();
         aggregatedProduct2.price = product2.getCost();
@@ -134,7 +138,7 @@ public class DashboardSalesExportControllerTest extends ControllerTest {
         String csvContent = DashboardSalesExportController.generateCsvContent(map);
 
         String expectedLine1 = event.getTitle()
-                + ";" + event.getOrganizedBy().getName()
+                + ";" + committeeService.displayName(event.getOrganizedBy())
                 + ";" + product1.getTitle()
                 + ";" + "0.30"    // total income
                 + ";" + "3"       // total amount
@@ -142,7 +146,7 @@ public class DashboardSalesExportControllerTest extends ControllerTest {
                 + ";" + "0.10";
 
         String expectedLine2 = event.getTitle()
-                + ";" + event.getOrganizedBy().getName()
+                + ";" + committeeService.displayName(event.getOrganizedBy())
                 + ";" + product2.getTitle()
                 + ";" + "128.30"    // total income
                 + ";" + "123"       // total amount

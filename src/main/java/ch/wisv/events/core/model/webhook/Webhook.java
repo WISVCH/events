@@ -41,8 +41,7 @@ public class Webhook {
     /**
      * Field ldapGroup.
      */
-    @Enumerated(EnumType.STRING)
-    private ch.wisv.events.utils.LdapGroup ldapGroup;
+    private String ldapGroup;
 
     /**
      * Field webhookTriggers.

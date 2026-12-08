@@ -22,7 +22,6 @@ import ch.wisv.events.core.repository.TicketRepository;
 import ch.wisv.events.core.repository.WebhookRepository;
 import ch.wisv.events.core.repository.document.DocumentRepository;
 import ch.wisv.events.core.util.VatRate;
-import ch.wisv.events.utils.LdapGroup;
 import jakarta.persistence.EntityManager;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -145,7 +144,7 @@ public class DevDataSeeder {
             event.setExternalProductUrl(optionalString(fixture, "externalProductUrl"));
             String status = optionalString(fixture, "status");
             event.setPublished(status == null ? EventStatus.PUBLISHED : EventStatus.valueOf(status));
-            event.setOrganizedBy(LdapGroup.FLITCIE);
+            event.setOrganizedBy("FLITCIE");
             event.setCategories(List.of(EventCategory.CAREER));
             eventRepository.save(event);
 
@@ -176,7 +175,7 @@ public class DevDataSeeder {
     private void seedWebhooks() {
         for (JSONObject fixture : readFixture("webhooks.json")) {
             Webhook webhook = new Webhook();
-            webhook.setLdapGroup(LdapGroup.valueOf(string(fixture, "ldapGroup")));
+            webhook.setLdapGroup(string(fixture, "ldapGroup"));
             webhook.setPayloadUrl(string(fixture, "payloadUrl"));
             webhook.setActive(true);
             webhook.setSecret("secret");

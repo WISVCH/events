@@ -1,5 +1,6 @@
 package ch.wisv.events.core.service.webhook;
 
+import ch.wisv.events.core.service.committee.CommitteeService;
 import ch.wisv.events.core.exception.normal.WebhookInvalidException;
 import ch.wisv.events.core.exception.normal.WebhookNotFoundException;
 import ch.wisv.events.core.model.webhook.Webhook;
@@ -33,10 +34,14 @@ public class WebhookServiceImpl implements WebhookService {
      * @param repository of type WebhookRepository
      */
     @Autowired
-    public WebhookServiceImpl(WebhookRepository repository, WebhookTaskService webhookTaskService) {
+    public WebhookServiceImpl(WebhookRepository repository, WebhookTaskService webhookTaskService, CommitteeService committeeService) {
         this.repository = repository;
         this.webhookTaskService = webhookTaskService;
+        this.committeeService = committeeService;
     }
+
+    /** CommitteeService. */
+    private final CommitteeService committeeService;
 
     /**
      * Method getAll returns the all of this WebhookService object.
@@ -128,8 +133,8 @@ public class WebhookServiceImpl implements WebhookService {
             throw new WebhookInvalidException("Payload URL can not be empty!");
         }
 
-        if (model.getLdapGroup() == null) {
-            throw new WebhookInvalidException("LDAP group can not be null!");
+        if (!committeeService.exists(model.getLdapGroup())) {
+            throw new WebhookInvalidException("Choose the committee of the webhook.");
         }
 
         if (model.getWebhookTriggers() == null) {

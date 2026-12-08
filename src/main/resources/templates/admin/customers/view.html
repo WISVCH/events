@@ -97,7 +97,7 @@
                         <div class="card-body">
                             <ul>
                                 <li th:each="ldapGroup : ${customer.getLdapGroups()}"
-                                    th:text="${ldapGroup.getName()}"></li>
+                                    th:text="${@committees.displayName(ldapGroup)}"></li>
                             </ul>
                         </div>
                     </div>

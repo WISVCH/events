@@ -38,13 +38,17 @@ public class EventServiceImplTest extends MockitoTest {
     @Mock
     private ProductService productService;
 
+    @Mock
+    private ch.wisv.events.core.service.committee.CommitteeService committeeService;
+
     private EventService service;
 
     private Event event;
 
     @Before
     public void setUp() {
-        this.service = new EventServiceImpl(repository, productService);
+        org.mockito.Mockito.lenient().when(committeeService.exists(org.mockito.ArgumentMatchers.any())).thenReturn(true);
+        this.service = new EventServiceImpl(repository, productService, committeeService);
 
         this.event = new Event(
                 "Test",

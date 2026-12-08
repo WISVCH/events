@@ -8,7 +8,6 @@ import ch.wisv.events.core.model.order.OrderStatus;
 import ch.wisv.events.core.model.product.Product;
 import ch.wisv.events.core.model.ticket.Ticket;
 import ch.wisv.events.core.model.ticket.TicketStatus;
-import ch.wisv.events.utils.LdapGroup;
 import ch.wisv.events.utils.Barcode;
 import com.google.common.collect.ImmutableList;
 import org.apache.commons.lang3.RandomStringUtils;
@@ -163,7 +162,7 @@ public class SalesScanRestControllerTest extends ControllerTest {
     public void testSearchByNameRequiresAccessToTheEvent() throws Exception {
         Event event = this.createEvent();
         // The test user is in Beheer only; an event of another committee is not theirs to search.
-        event.setOrganizedBy(LdapGroup.AKCIE);
+        event.setOrganizedBy("AKCIE");
         eventRepository.saveAndFlush(event);
 
         mockMvc.perform(get("/api/v1/sales/scan/event/" + event.getKey() + "/search").param("name", "test"))

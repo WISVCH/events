@@ -1,5 +1,6 @@
 package ch.wisv.events.admin.controller;
 
+import ch.wisv.events.core.service.committee.CommitteeService;
 import ch.wisv.events.core.exception.normal.EventInvalidException;
 import ch.wisv.events.core.exception.normal.EventNotFoundException;
 import ch.wisv.events.admin.utils.DataTablesPaging;
@@ -74,6 +75,9 @@ public class DashboardEventController extends DashboardController {
     /** Who showed up, for the export of ticket holders who haven't been checked in. */
     private final AttendanceService attendanceService;
 
+    /** CommitteeService. */
+    private final CommitteeService committeeService;
+
     /**
      * DashboardEventController constructor.
      *
@@ -90,8 +94,10 @@ public class DashboardEventController extends DashboardController {
             WebhookPublisher webhookPublisher,
             DocumentService documentService,
             HtmlSanitizer htmlSanitizer,
-            AttendanceService attendanceService
+            AttendanceService attendanceService,
+            CommitteeService committeeService
     ) {
+        this.committeeService = committeeService;
         this.eventService = eventService;
         this.ticketService = ticketService;
         this.webhookPublisher = webhookPublisher;
@@ -150,7 +156,7 @@ public class DashboardEventController extends DashboardController {
         long total = DataTablesPaging.isSearch(search) ? eventService.count() : page.getTotalElements();
 
         return new DataTablesResponse<>(
-                draw, total, page.getTotalElements(), page.getContent().stream().map(row -> EventTableRow.of(row, now)).toList()
+                draw, total, page.getTotalElements(), page.getContent().stream().map(row -> EventTableRow.of(row, now, committeeService::displayName)).toList()
         );
     }
 
