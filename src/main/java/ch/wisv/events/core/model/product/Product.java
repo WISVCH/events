@@ -65,13 +65,17 @@ public class Product {
     public VatRate vatRate;
 
     /**
-     * Products sold.
+     * Products sold. Not updatable through entity saves: changes go through
+     * ProductRepository.increaseSold so concurrent orders can not overwrite each other.
      */
+    @Column(updatable = false)
     public int sold;
 
     /**
-     * Products sold.
+     * Products reserved. Not updatable through entity saves: changes go through
+     * ProductRepository.increaseReserved so concurrent orders can not overwrite each other.
      */
+    @Column(updatable = false)
     public int reserved;
 
     /**

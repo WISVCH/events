@@ -205,6 +205,7 @@ public class DevDataSeeder {
             order.addOrderProduct(orderProduct);
             order = orderRepository.save(order);
 
+            productRepository.increaseSold(product.getId(), 1);
             product.increaseSold(1);
             Ticket ticket = new Ticket(order, customer, product, string(fixture, "ticketCode"));
             ticket.setStatus(TicketStatus.valueOf(string(fixture, "ticketStatus")));

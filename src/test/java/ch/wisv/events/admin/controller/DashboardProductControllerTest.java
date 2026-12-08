@@ -188,10 +188,10 @@ public class DashboardProductControllerTest extends ControllerTest {
         Product product = this.createProduct();
         product.setTitle(title);
         product.setCost(cost);
-        product.setSold(sold);
-        product.setReserved(reserved);
         product.setMaxSold(maxSold);
-        return productRepository.saveAndFlush(product);
+        productRepository.saveAndFlush(product);
+        this.setProductCounters(product, sold, reserved);
+        return product;
     }
 
     @Test

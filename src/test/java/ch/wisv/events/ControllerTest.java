@@ -164,6 +164,17 @@ public abstract class ControllerTest {
         return product;
     }
 
+    /**
+     * Set the sold and reserved counters of a saved product. The counters are not written by entity saves, so
+     * they are changed through the repository update queries, and mirrored on the entity.
+     */
+    protected void setProductCounters(Product product, int sold, int reserved) {
+        productRepository.increaseSold(product.getId(), sold - product.getSold());
+        productRepository.increaseReserved(product.getId(), reserved - product.getReserved());
+        product.setSold(sold);
+        product.setReserved(reserved);
+    }
+
     protected Order createPaymentOrder(OrderStatus orderStatus, String createdBy) {
         List<Product> products = new ArrayList<>();
         products.add(createProduct());
