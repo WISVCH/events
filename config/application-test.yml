@@ -98,3 +98,5 @@ googleWallet:
   baseUrl: https://ch.tudelft.nl/events
 
 administrationCosts: 0.35
+
+events.reminders.secret: test-reminder-secret

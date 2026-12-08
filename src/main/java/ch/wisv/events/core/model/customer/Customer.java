@@ -10,6 +10,7 @@ import lombok.AccessLevel;
 import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 
 /**
  * Customer object.
@@ -70,6 +71,13 @@ public class Customer {
      * Field createdAt when the Customer has been created.
      */
     private LocalDateTime createdAt;
+
+    /**
+     * Field reminderOptOut, true if the customer does not want reminder mails before events.
+     */
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    private boolean reminderOptOut;
 
     /**
      * Constructor Customer creates a new Customer instance.
