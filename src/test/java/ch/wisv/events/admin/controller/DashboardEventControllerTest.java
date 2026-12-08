@@ -357,6 +357,40 @@ public class DashboardEventControllerTest extends ControllerTest {
     }
 
     @Test
+    public void testCreatePostWithImage() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.multipart("/administrator/events/create/")
+                                .file(new MockMultipartFile("file", "banner.png", "image/png", new byte[]{1, 2, 3}))
+                                .param("title", "Events")
+                                .param("shortDescription", "Short description")
+                                .param("description", "Description")
+                                .param("start", "2018-01-01T10:00")
+                                .param("ending", "2018-01-01T11:00")
+                                .param("target", "100")
+                                .param("maxSold", "100")
+                                .sessionAttr("event", new Event()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/administrator/events"))
+                .andExpect(flash().attribute("success", "Event Events has been created!"));
+    }
+
+    @Test
+    public void testCreatePostRejectsNonImage() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.multipart("/administrator/events/create/")
+                                .file(new MockMultipartFile("file", "page.html", "text/html", "<script></script>".getBytes()))
+                                .param("title", "Events")
+                                .param("shortDescription", "Short description")
+                                .param("description", "Description")
+                                .param("start", "2018-01-01T10:00")
+                                .param("ending", "2018-01-01T11:00")
+                                .param("target", "100")
+                                .param("maxSold", "100")
+                                .sessionAttr("event", new Event()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/administrator/events/create"))
+                .andExpect(flash().attribute("error", "The image must be a PNG, JPEG, GIF or WebP file."));
+    }
+
+    @Test
     public void testCreatePostIgnoresSubmittedKey() throws Exception {
         Event existing = this.createEvent();
 
