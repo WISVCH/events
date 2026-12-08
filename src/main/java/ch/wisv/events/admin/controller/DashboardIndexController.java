@@ -60,34 +60,31 @@ public class DashboardIndexController extends DashboardController {
     @GetMapping()
     public String index(Model model) {
         List<Event> upcomingEvents = this.determineUpcomingEvents();
-        LocalDateTime CurrentBoardStartYear = this.getCurrentBoardStartDate();
 
         long totalEvents = this.eventService.count();
         model.addAttribute("totalEvents", totalEvents);
-        model.addAttribute("increaseEvents", this.calculateChangePercentage(this.determineTotalEventsOfMonth(0), this.determineTotalEventsOfMonth(1)));
+        model.addAttribute("increaseEvents", this.calculateChangePercentage(this.determineTotalEventsOfMonth(1), this.determineTotalEventsOfMonth(0)));
 
         long totalCustomers = this.customerService.count();
         model.addAttribute("totalCustomers", totalCustomers);
         model.addAttribute("increaseCustomers", this.calculateChangePercentage(totalCustomers - this.determineTotalCustomersLastMonth(), totalCustomers));
 
-        Attendance attCurrBoard =
-                this.eventRepository.getAttendanceFromEventsInDateRange(CurrentBoardStartYear.minusMonths(1), CurrentBoardStartYear);
+        // The past month, compared with the same month a year earlier (the previous board).
+        LocalDateTime now = LocalDateTime.now();
+        Attendance attCurrBoard = this.eventRepository.getAttendanceFromEventsInDateRange(now.minusMonths(1), now);
         Attendance attLastBoard =
-                this.eventRepository.getAttendanceFromEventsInDateRange(CurrentBoardStartYear.minusYears(1).minusMonths(1), CurrentBoardStartYear.minusYears(1));
+                this.eventRepository.getAttendanceFromEventsInDateRange(now.minusYears(1).minusMonths(1), now.minusYears(1));
 
-        double attendanceRateCurrentBoard = 0d;
-        double attendanceRateLastBoard = 0d;
+        Double attendanceRate = attCurrBoard.getTicketsCount() != 0 ? attCurrBoard.getPercentageScanned() : null;
+        Double attendanceRateLastYear = attLastBoard.getTicketsCount() != 0 ? attLastBoard.getPercentageScanned() : null;
 
-        if(attLastBoard.getTicketsCount() != 0 && attCurrBoard.getTicketsCount() != 0) {
-            attendanceRateCurrentBoard = attCurrBoard.getPercentageScanned();
-            attendanceRateLastBoard = attLastBoard.getPercentageScanned();
-        }
-
-
-        model.addAttribute("averageAttendanceRate", attendanceRateCurrentBoard);
+        model.addAttribute("averageAttendanceRate", attendanceRate);
+        // Difference in percentage points, e.g. 75% now against 70% a year ago is +5.
         model.addAttribute(
                 "changeAttendanceRate",
-                this.calculateChangePercentage(attendanceRateLastBoard, attendanceRateCurrentBoard)
+                attendanceRate != null && attendanceRateLastYear != null
+                        ? Math.round((attendanceRate - attendanceRateLastYear) * 10.d) / 10.d
+                        : null
         );
 
         model.addAttribute("upcoming", upcomingEvents);
@@ -97,15 +94,19 @@ public class DashboardIndexController extends DashboardController {
     }
 
     /**
-     * Method calculateChangePercentage ...
+     * The change from previous to current in percent, rounded to one decimal, e.g. 12.5 for a 12.5% increase.
      *
      * @param previous of type double
      * @param current  of type double
      *
-     * @return double
+     * @return the change in percent, or null when there is nothing to compare with (previous is 0)
      */
-    private double calculateChangePercentage(double previous, double current) {
-        return Math.round(((current - previous) / previous) * 100.d) / 100.d;
+    static Double calculateChangePercentage(double previous, double current) {
+        if (previous == 0) {
+            return null;
+        }
+
+        return Math.round((current - previous) / previous * 1000.d) / 10.d;
     }
 
     /**
@@ -149,18 +150,5 @@ public class DashboardIndexController extends DashboardController {
     private List<Event> determineUpcomingEvents() {
         return this.eventService.getUpcoming().stream().filter(event -> event.getStart().isBefore(LocalDateTime.now().plusWeeks(2))).collect(
                 Collectors.toList());
-    }
-
-    /**
-     * Returns the current boards localdatetime
-     * @return LocalDateTime
-     */
-    private LocalDateTime getCurrentBoardStartDate(){
-        LocalDateTime lowerBound = LocalDateTime.of(LocalDateTime.now().getYear(), 9, 1, 0, 0);
-
-        if (LocalDateTime.now().getMonthValue() < 9) {
-            lowerBound = lowerBound.minusYears(1);
-        }
-        return lowerBound;
     }
 }
