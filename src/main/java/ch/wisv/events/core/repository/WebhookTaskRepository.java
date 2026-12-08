@@ -16,7 +16,7 @@ public interface WebhookTaskRepository extends JpaRepository<WebhookTask, Intege
      *
      * @return List
      */
-    List<WebhookTask> findAllByOrderByCreatedAtDesc();
+    List<WebhookTask> findTop500ByOrderByCreatedAtDesc();
 
     /**
      * Method findAllByWebhookTaskStatus().

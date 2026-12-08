@@ -9,11 +9,11 @@ import org.json.simple.JSONObject;
 public interface WebhookTaskService {
 
     /**
-     * Method getAll returns the all of this WebhookTaskService object.
+     * The 500 most recent tasks, newest first. There are thousands of old tasks, so the admin page shows only these.
      *
      * @return List of WebhookTasks
      */
-    List<WebhookTask> getAll();
+    List<WebhookTask> getLatest();
 
     /**
      * Method create WebhookTask.
