@@ -6,6 +6,7 @@ import ch.wisv.events.core.model.order.Order;
 import ch.wisv.events.core.model.product.Product;
 import ch.wisv.events.core.model.ticket.CheckInCount;
 import ch.wisv.events.core.model.ticket.CustomerEventAttendance;
+import ch.wisv.events.core.model.ticket.ReminderTicket;
 import ch.wisv.events.core.model.ticket.Ticket;
 import ch.wisv.events.core.model.ticket.TicketHolder;
 import java.time.LocalDateTime;
@@ -155,4 +156,20 @@ public interface TicketRepository extends JpaRepository<Ticket, Integer> {
     @Query("select new ch.wisv.events.core.model.ticket.TicketHolder(o.id, o.name, o.email, p.title, t.status) "
             + "from Ticket t join t.owner o join t.product p where p.event = :event order by o.name, o.id")
     List<TicketHolder> findTicketHoldersByEvent(@Param("event") Event event);
+
+    /**
+     * The valid tickets of PAID orders for the event's products, with their owner's contact details, for the
+     * reminder mail. Owners who opted out of reminders are left out. Sorted by owner, so one owner's tickets are
+     * adjacent.
+     *
+     * @param event the event
+     * @return one row per ticket
+     */
+    @Query("select new ch.wisv.events.core.model.ticket.ReminderTicket(o.id, o.key, o.name, o.email, p.title, t.key) "
+            + "from Ticket t join t.owner o join t.product p join t.order ord "
+            + "where p.event = :event and t.valid = true "
+            + "and ord.status = ch.wisv.events.core.model.order.OrderStatus.PAID "
+            + "and o.reminderOptOut = false "
+            + "order by o.id, p.title, t.id")
+    List<ReminderTicket> findReminderTicketsByEvent(@Param("event") Event event);
 }

@@ -80,6 +80,8 @@ public class ChConnectConfiguration {
                 .authorizeHttpRequests((authorize) -> authorize
                     .requestMatchers("/administrator/**").hasRole("ADMIN")
                     .requestMatchers("/", "/management/health").permitAll()
+                    // Unsubscribe link of reminder mails: authorized by its token, not a login. CSRF still applies.
+                    .requestMatchers("/reminders/unsubscribe").permitAll()
                     .anyRequest().permitAll()
                     )
                 .logout(logout -> logout

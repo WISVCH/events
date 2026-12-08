@@ -1,7 +1,9 @@
 package ch.wisv.events.core.service.mail;
 
 import ch.wisv.events.core.model.customer.Customer;
+import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.order.Order;
+import ch.wisv.events.core.model.ticket.ReminderTicket;
 import ch.wisv.events.core.model.ticket.Ticket;
 import java.util.List;
 
@@ -32,4 +34,13 @@ public interface MailService {
      * @param order of type Order
      */
     void sendOrderReservation(Order order);
+
+    /**
+     * Send a reminder mail before an event to one customer, listing their tickets for that event.
+     *
+     * @param event            of type Event
+     * @param tickets          tickets of one customer for the event, not empty
+     * @param unsubscribeToken token of the customer's unsubscribe link
+     */
+    void sendEventReminder(Event event, List<ReminderTicket> tickets, String unsubscribeToken);
 }

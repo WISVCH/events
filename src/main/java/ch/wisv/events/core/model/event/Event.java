@@ -28,6 +28,16 @@ import org.springframework.format.annotation.DateTimeFormat.ISO;
 public class Event {
 
     /**
+     * Reminder options shown on the admin event form, in hours before the start of the Event.
+     */
+    public static final List<Integer> REMINDER_HOURS_OPTIONS = List.of(2, 6, 24, 48);
+
+    /**
+     * Reminder setting of newly created events, in hours before the start of the Event.
+     */
+    public static final int DEFAULT_REMINDER_HOURS_BEFORE = 24;
+
+    /**
      * ID of the event, getter only so it can not be changed.
      */
     @Id
@@ -128,6 +138,16 @@ public class Event {
     private List<EventCategory> categories;
 
     /**
+     * How many hours before the start ticket holders get a reminder mail. Null or 0 means no reminder.
+     */
+    private Integer reminderHoursBefore;
+
+    /**
+     * When the reminder mail for this Event was sent (or claimed for sending), so it is sent only once.
+     */
+    private LocalDateTime reminderSentAt;
+
+    /**
      * Default constructor.
      */
     public Event() {
@@ -136,6 +156,7 @@ public class Event {
         this.published = EventStatus.NOT_PUBLISHED;
         this.organizedBy = Committee.DEFAULT_ORGANIZER;
         this.categories = new ArrayList<>();
+        this.reminderHoursBefore = DEFAULT_REMINDER_HOURS_BEFORE;
     }
 
     /**

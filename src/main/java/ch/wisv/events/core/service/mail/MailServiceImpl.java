@@ -1,7 +1,9 @@
 package ch.wisv.events.core.service.mail;
 
 import ch.wisv.events.core.model.customer.Customer;
+import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.order.Order;
+import ch.wisv.events.core.model.ticket.ReminderTicket;
 import ch.wisv.events.core.model.ticket.Ticket;
 
 import java.awt.image.BufferedImage;
@@ -26,6 +28,7 @@ import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.UriComponentsBuilder;
 import org.thymeleaf.context.Context;
 import org.thymeleaf.spring6.SpringTemplateEngine;
 /**
@@ -126,6 +129,35 @@ public class MailServiceImpl implements MailService {
         String subject = String.format("Ticket reservation %s", order.getPublicReference().substring(0, ORDER_NUMBER_LENGTH));
 
         this.sendMailWithContent(order.getOwner().getEmail(), subject, this.templateEngine.process("mail/order-reservation", ctx));
+    }
+
+    /**
+     * Send a reminder mail before an event to one customer, listing their tickets for that event.
+     *
+     * @param event            of type Event
+     * @param tickets          tickets of one customer for the event, not empty
+     * @param unsubscribeToken token of the customer's unsubscribe link
+     */
+    @Override
+    public void sendEventReminder(Event event, List<ReminderTicket> tickets, String unsubscribeToken) {
+        ReminderTicket first = tickets.get(0);
+        String unsubscribeUrl = UriComponentsBuilder.fromUriString(origin)
+                .path("/reminders/unsubscribe")
+                .queryParam("c", "{c}")
+                .queryParam("t", "{t}")
+                .encode()
+                .buildAndExpand(first.customerKey(), unsubscribeToken)
+                .toUriString();
+
+        final Context ctx = new Context(new Locale("en"));
+        ctx.setVariable("event", event);
+        ctx.setVariable("customerName", first.customerName());
+        ctx.setVariable("tickets", tickets);
+        ctx.setVariable("ticketsUrl", origin + "/overview");
+        ctx.setVariable("unsubscribeUrl", unsubscribeUrl);
+        String subject = String.format("Reminder: %s", event.getTitle());
+
+        this.sendMailWithContent(first.customerEmail(), subject, this.templateEngine.process("mail/reminder", ctx));
     }
 
     /**

@@ -101,3 +101,9 @@ googleWallet:
   baseUrl: https://ch.tudelft.nl/events
 
 administrationCosts: 0.35
+
+# Reminder mails before events
+events.reminders:
+  # Secret that signs the unsubscribe links in reminder mails (HMAC-SHA256). Use a long random value, e.g. from
+  # `openssl rand -base64 32`, and keep it stable: changing it invalidates the links in mails already sent.
+  secret: <reminder-secret>

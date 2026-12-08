@@ -11,8 +11,10 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * EventRepository interface.
@@ -133,4 +135,30 @@ public interface EventRepository extends JpaRepository<Event, Integer>, EventRep
                     "ON E.id=EP.event_id) T2 ON T1.product_id=T2.products_id) B " +
                     "ON A.product_id=B.products_id;", nativeQuery = true)
     Attendance getAttendanceFromEvent(@Param("event_id") Integer event_id);
+
+    /**
+     * Find the events whose reminder mail is due: a reminder is set, it was not sent yet, and {@code now} lies in
+     * [start - reminderHoursBefore, start).
+     *
+     * @param now current moment
+     *
+     * @return List of Events, by start
+     */
+    @Query("select e from Event e where e.reminderHoursBefore > 0 and e.reminderSentAt is null "
+            + "and e.start > :now and e.start - (e.reminderHoursBefore) hour <= :now order by e.start asc")
+    List<Event> findAllDueForReminder(@Param("now") LocalDateTime now);
+
+    /**
+     * Mark the reminder of an event as sent, but only if no one else did so already. The update is atomic, so of two
+     * concurrent callers only one gets 1 back.
+     *
+     * @param id     event id
+     * @param sentAt moment the reminder is sent
+     *
+     * @return 1 if this call claimed the reminder, 0 if it was already claimed
+     */
+    @Transactional
+    @Modifying(flushAutomatically = true)
+    @Query("update Event e set e.reminderSentAt = :sentAt where e.id = :id and e.reminderSentAt is null")
+    int claimReminder(@Param("id") Integer id, @Param("sentAt") LocalDateTime sentAt);
 }

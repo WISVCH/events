@@ -220,6 +220,25 @@
                                         </small>
                                     </div>
                                     <div class="form-group col-12">
+                                        <label>Reminder mail
+                                            <select id="reminderHoursBefore" class="form-control"
+                                                    th:field="*{reminderHoursBefore}">
+                                                <option value="">No reminder</option>
+                                                <option th:each="hours : ${T(ch.wisv.events.core.model.event.Event).REMINDER_HOURS_OPTIONS}"
+                                                        th:value="${hours}"
+                                                        th:text="${hours} + ' hours before'">
+                                                </option>
+                                            </select>
+                                        </label>
+                                        <small class="form-text text-muted">
+                                            Ticket holders get one mail with their tickets this long before the event starts.
+                                            Customers can opt out of these mails.
+                                            <th:block th:if="${event.getReminderSentAt() != null}">
+                                                <br>Sent on <span th:text="${#fmt.timestamp(event.getReminderSentAt())}"></span>.
+                                            </th:block>
+                                        </small>
+                                    </div>
+                                    <div class="form-group col-12">
                                         <label class="mb-2">Categories</label>
                                         <!--/*@thymesVar id="category" type="ch.wisv.events.core.model.event.EventCategory"*/-->
 

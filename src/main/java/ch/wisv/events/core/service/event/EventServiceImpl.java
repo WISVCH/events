@@ -190,6 +190,8 @@ public class EventServiceImpl implements EventService {
         // Never trust a key supplied by the client: the create form posts back the key that was generated when the
         // form was rendered, so submitting the same form twice would otherwise create two events with the same key.
         event.setKey(UUID.randomUUID().toString());
+        // Likewise, whether the reminder was sent is managed by the reminder job, never by the form.
+        event.setReminderSentAt(null);
         eventRepository.saveAndFlush(event);
         this.updateLinkedProducts(event, event.getProducts(), true);
     }
@@ -219,6 +221,7 @@ public class EventServiceImpl implements EventService {
         update.setOrganizedBy(event.getOrganizedBy());
         update.setCategories(event.getCategories());
         update.setExternalProductUrl(event.getExternalProductUrl());
+        update.setReminderHoursBefore(event.getReminderHoursBefore());
 
         if (event.getImageUrl() != null) {
             update.setImageUrl(event.getImageUrl());
@@ -312,6 +315,11 @@ public class EventServiceImpl implements EventService {
 
         if (event.getProducts().size() > 0 && event.hasExternalProductUrl()) {
             throw new EventInvalidException("It is not possible to use products when using an external product URL.");
+        }
+
+        Integer reminderHours = event.getReminderHoursBefore();
+        if (reminderHours != null && reminderHours != 0 && !Event.REMINDER_HOURS_OPTIONS.contains(reminderHours)) {
+            throw new EventInvalidException("Reminder should be one of the offered options.");
         }
     }
 
