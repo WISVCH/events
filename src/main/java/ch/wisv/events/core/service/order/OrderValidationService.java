@@ -24,6 +24,17 @@ public interface OrderValidationService {
     void assertOrderIsValid(Order order) throws OrderInvalidException, OrderExceedEventLimitException, OrderExceedProductLimitException;
 
     /**
+     * Assert that every product in an Order may be bought in the webshop: it belongs to an event that is published or
+     * link only. Point-of-sale orders do not use this check, as sales can also sell products of unpublished events
+     * and products without an event.
+     *
+     * @param order of type Order
+     *
+     * @throws OrderInvalidException when a product may not be bought in the webshop
+     */
+    void assertOrderIsOpenToBuyers(Order order) throws OrderInvalidException;
+
+    /**
      * Assert if an Order is valid of a given Customer.
      *
      * @param order    of type Order

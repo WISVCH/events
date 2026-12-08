@@ -39,7 +39,7 @@ public interface EventRepository extends JpaRepository<Event, Integer>, EventRep
     List<Event> findAllByPublishedAndEndingIsAfter(EventStatus published, LocalDateTime ending);
 
     /**
-     * Find all sales-visible events (upcoming from start of day and published/not published).
+     * Find all sales-visible events (upcoming from start of day, with a status that sales shows).
      *
      * @param dateTime of type LocalDateTime
      * @param statuses of type EventStatus collection

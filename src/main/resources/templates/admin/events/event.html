@@ -184,13 +184,18 @@
                                         <label>Status
                                             <select name="" id="eventStatus" class="form-control"
                                                     th:field="*{published}" required>
-                                                <option th:each="state : ${T(ch.wisv.events.core.model.event.EventStatus).values()}"
+                                                <option th:each="state : ${T(ch.wisv.events.core.model.event.EventStatus).inDisplayOrder()}"
                                                         th:selected="${event.published.getId() == state.getId()}"
                                                         th:value="${state}"
                                                         th:text="${state.getDisplayName()}">
                                                 </option>
                                             </select>
                                         </label>
+                                        <small class="form-text text-muted">
+                                            <b>Published</b>: listed in the webshop and on the CH website.<br>
+                                            <b>Link only</b>: not listed anywhere, but anyone with the link can buy tickets.<br>
+                                            <b>Not published</b> / <b>Concept</b>: buyers cannot open or buy it. Sales and scanning still work for Not published.
+                                        </small>
                                     </div>
                                     <div class="form-group col-12">
                                         <label>Organized by

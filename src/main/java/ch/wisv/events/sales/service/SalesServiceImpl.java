@@ -34,6 +34,7 @@ public class SalesServiceImpl implements SalesService {
     /** Event statuses visible in sales views. */
     private static final List<EventStatus> SALES_VISIBLE_STATUSES = List.of(
             EventStatus.PUBLISHED,
+            EventStatus.UNLISTED,
             EventStatus.NOT_PUBLISHED
     );
 

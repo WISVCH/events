@@ -69,6 +69,12 @@ public class ChConnectConfiguration {
      */
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        // Create the CSRF token at the start of every request instead of when a form first needs it. The token cookie
+        // can only be set before the response is sent, and big pages are already partly sent when their form is
+        // rendered. Without this, such pages show a form token without its cookie, and saving the form fails with 403.
+        XorCsrfTokenRequestAttributeHandler csrfTokenRequestHandler = new XorCsrfTokenRequestAttributeHandler();
+        csrfTokenRequestHandler.setCsrfRequestAttributeName(null);
+
         http
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests((authorize) -> authorize
@@ -80,7 +86,7 @@ public class ChConnectConfiguration {
                     .logoutSuccessUrl("/")
                     )
                 .csrf(csrf -> csrf
-                    .csrfTokenRequestHandler(new XorCsrfTokenRequestAttributeHandler())
+                    .csrfTokenRequestHandler(csrfTokenRequestHandler)
                     .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                     .ignoringRequestMatchers("/api/v1/**", "/checkout")
                 )

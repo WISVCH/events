@@ -143,7 +143,8 @@ public class DevDataSeeder {
             );
             event.setKey(string(fixture, "key"));
             event.setExternalProductUrl(optionalString(fixture, "externalProductUrl"));
-            event.setPublished(EventStatus.PUBLISHED);
+            String status = optionalString(fixture, "status");
+            event.setPublished(status == null ? EventStatus.PUBLISHED : EventStatus.valueOf(status));
             event.setOrganizedBy(LdapGroup.FLITCIE);
             event.setCategories(List.of(EventCategory.CAREER));
             eventRepository.save(event);

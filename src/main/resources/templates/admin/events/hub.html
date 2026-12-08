@@ -7,12 +7,50 @@
        Also shown above the orders and sales stats pages of the event, so there is always a way back. */-->
 <div th:fragment="nav(event, active)" class="mb-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center">
-        <h1 class="mb-1" th:text="${event.getTitle()}"></h1>
-        <a class="btn btn-secondary" target="_blank" rel="noopener"
-           th:href="@{/{key}(key=${event.getKey()})}">
-            <i class="fas fa-external-link-alt fa-fw"></i> View in webshop
-        </a>
+        <h1 class="mb-1">
+            <span th:text="${event.getTitle()}"></span>
+            <span th:if="${event.getPublished() != T(ch.wisv.events.core.model.event.EventStatus).PUBLISHED}"
+                  class="badge align-middle h6"
+                  th:classappend="${event.getPublished().isOpenToBuyers()} ? 'badge-info' : 'badge-secondary'"
+                  th:text="${event.getPublished().getDisplayName()}"></span>
+        </h1>
+        <div th:if="${event.getPublished().isOpenToBuyers()}">
+            <button type="button" class="btn btn-secondary js-copy-event-link"
+                    th:data-href="@{/{key}(key=${event.getKey()})}"
+                    title="Copy the link buyers use to open this event">
+                <i class="fas fa-link fa-fw"></i> <span>Copy link</span>
+            </button>
+            <a class="btn btn-secondary" target="_blank" rel="noopener"
+               th:href="@{/{key}(key=${event.getKey()})}">
+                <i class="fas fa-external-link-alt fa-fw"></i> View in webshop
+            </a>
+        </div>
+        <div th:unless="${event.getPublished().isOpenToBuyers()}" class="d-flex align-items-center">
+            <span class="text-muted mr-3">Buyers cannot open this event.</span>
+            <a class="btn btn-secondary" target="_blank" rel="noopener"
+               th:href="@{/{key}(key=${event.getKey()})}"
+               title="Only admins can open the event page while buyers cannot">
+                <i class="fas fa-eye fa-fw"></i> Preview in webshop
+            </a>
+        </div>
     </div>
+    <script th:if="${event.getPublished().isOpenToBuyers()}">
+        document.querySelectorAll('.js-copy-event-link').forEach(function (button) {
+            button.addEventListener('click', function () {
+                var url = new URL(button.dataset.href, window.location.href).href;
+                var label = button.querySelector('span');
+                var done = function () {
+                    label.textContent = 'Copied!';
+                    setTimeout(function () { label.textContent = 'Copy link'; }, 2000);
+                };
+                if (navigator.clipboard && window.isSecureContext) {
+                    navigator.clipboard.writeText(url).then(done, function () { window.prompt('Copy this link:', url); });
+                } else {
+                    window.prompt('Copy this link:', url);
+                }
+            });
+        });
+    </script>
     <p class="text-muted mb-3">
         <span th:text="${#fmt.dateTimeRange(event.getStart(), event.getEnding())}"></span>
         <span th:if="${!#strings.isEmpty(event.getLocation())}" th:text="' · ' + ${event.getLocation()}"></span>

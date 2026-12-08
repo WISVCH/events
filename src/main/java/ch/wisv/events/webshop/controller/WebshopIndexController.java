@@ -12,9 +12,12 @@ import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import jakarta.validation.constraints.NotNull;
 
@@ -26,6 +29,12 @@ public class WebshopIndexController extends WebshopController {
 
     /** Model attr events. */
     private static final String MODEL_ATTR_EVENTS = "events";
+
+    /** Error message when an event does not exist or is not open to buyers. */
+    static final String ERROR_MESSAGE_EVENT_NOT_AVAILABLE = "This event does not exist or is not available.";
+
+    /** Model attr preview: true when an admin views an event that buyers cannot open. */
+    static final String MODEL_ATTR_PREVIEW = "preview";
 
     /** Model attr event. */
     private static final String MODEL_ATTR_EVENT = "event";
@@ -108,10 +117,16 @@ public class WebshopIndexController extends WebshopController {
      * @return String
      */
     @GetMapping("/{key}")
-    public String index(Model model, @PathVariable String key) {
+    public String index(Model model, RedirectAttributes redirect, @PathVariable String key) {
         try {
+            Event event = eventService.getByKey(key);
+            boolean preview = !event.getPublished().isOpenToBuyers();
+            if (preview && !currentUserIsAdmin()) {
+                return redirectEventNotAvailable(redirect);
+            }
+            model.addAttribute(MODEL_ATTR_PREVIEW, preview);
             model.addAttribute(MODEL_ATTR_CUSTOMER, authenticationService.getCurrentCustomer());
-            Event event = webshopService.filterEventProductNotSalable(eventService.getByKey(key));
+            webshopService.filterEventProductNotSalable(event);
             model.addAttribute(MODEL_ATTR_EVENT, event);
             model.addAttribute("eventDescription", htmlSanitizer.safe(event.getDescription()));
             model.addAttribute(MODEL_ATTR_ORDER_PRODUCT, new OrderProductDto());
@@ -119,7 +134,33 @@ public class WebshopIndexController extends WebshopController {
 
             return "webshop/event";
         } catch (EventNotFoundException e) {
-            return "redirect:/";
+            return redirectEventNotAvailable(redirect);
         }
+    }
+
+    /**
+     * Whether the current user is an admin. Admins may preview events that buyers cannot open.
+     *
+     * @return true if the current user has ROLE_ADMIN
+     */
+    private boolean currentUserIsAdmin() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+    }
+
+    /**
+     * Send the buyer to the front page with a message. Concept and unpublished events get the same answer as events
+     * that do not exist, so the page does not reveal which events are being prepared.
+     *
+     * @param redirect of type RedirectAttributes
+     *
+     * @return String
+     */
+    private String redirectEventNotAvailable(RedirectAttributes redirect) {
+        redirect.addFlashAttribute(MODEL_ATTR_ERROR, ERROR_MESSAGE_EVENT_NOT_AVAILABLE);
+
+        return REDIRECT_EVENTS_HOME;
     }
 }
