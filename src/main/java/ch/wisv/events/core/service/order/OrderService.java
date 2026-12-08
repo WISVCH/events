@@ -91,6 +91,15 @@ public interface OrderService {
     List<Order> getAllUnfinishedCreatedBefore(LocalDateTime createdBefore);
 
     /**
+     * Get all PENDING Orders (sent to a payment provider, no outcome yet) that were created before a moment.
+     *
+     * @param createdBefore of type LocalDateTime
+     *
+     * @return List of Orders
+     */
+    List<Order> getAllPendingCreatedBefore(LocalDateTime createdBefore);
+
+    /**
      * One page of order summaries for the admin overview, without loading Order entities.
      *
      * @param search   free text, split into words that must all occur in the reference, customer name or e-mail, or a
