@@ -251,8 +251,7 @@ public class DashboardEventControllerTest extends ControllerTest {
 
     private void linkProduct(Event event, int sold, int reserved) {
         Product product = this.createProduct();
-        product.setSold(sold);
-        product.setReserved(reserved);
+        this.setProductCounters(product, sold, reserved);
         event.addProduct(product);
         productRepository.saveAndFlush(product);
         eventRepository.saveAndFlush(event);
