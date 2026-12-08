@@ -1,5 +1,7 @@
 package ch.wisv.events.utils;
 
+import ch.wisv.events.core.model.event.Event;
+import ch.wisv.events.core.model.product.Product;
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
@@ -116,5 +118,28 @@ public class Formats {
      */
     public String percentAbs(Number value) {
         return value == null ? "" : percent(Math.abs(value.doubleValue()));
+    }
+
+    /**
+     * A product's title prefixed with its event, e.g. "Alumni BBQ - Alumnus Registration", so a ticket says which event
+     * it is for. Gives just the product title when the product has no event or its title already names the event.
+     *
+     * @param product product, may be null
+     * @return title with event, empty for null
+     */
+    public String productTitle(Product product) {
+        if (product == null) {
+            return "";
+        }
+        Event event = product.getEvent() != null || product.getParentProduct() == null
+                ? product.getEvent()
+                : product.getParentProduct().getEvent();
+        String title = product.getTitle() == null ? "" : product.getTitle();
+        if (event == null || event.getTitle() == null || event.getTitle().isBlank()
+                || title.toLowerCase(Locale.ROOT).contains(event.getTitle().toLowerCase(Locale.ROOT))) {
+            return title;
+        }
+
+        return event.getTitle() + " - " + title;
     }
 }

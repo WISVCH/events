@@ -57,7 +57,7 @@
                         </thead>
                         <tbody>
                         <tr th:each="orderProduct : ${order.getOrderProducts()}">
-                            <td th:text="${orderProduct.getProduct().getTitle()}"></td>
+                            <td th:text="${#fmt.productTitle(orderProduct.getProduct())}"></td>
                             <td th:text="${orderProduct.getAmount()}"></td>
                             <td th:text="'€ ' + ${#numbers.formatDecimal(orderProduct.getPrice() * orderProduct.getAmount(), 1, 'POINT', 2, 'COMMA')}"></td>
                         </tr>

@@ -65,7 +65,7 @@
                         <tr th:each="ticket: ${tickets}">
                             <td
                                 th:if="${#lists.size(ticket.product.event.products) > 1}"
-                                th:text="${ticket.product.event.title} + ' - ' + ${ticket.product.title}"
+                                th:text="${#fmt.productTitle(ticket.product)}"
                                 style="vertical-align: middle;"
                             ></td>
                             <td
