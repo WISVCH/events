@@ -118,6 +118,7 @@ public class Event {
     /**
      * Commission/board which organizes the Event.
      */
+    @Enumerated(EnumType.STRING)
     private LdapGroup organizedBy;
 
     /**

@@ -146,7 +146,7 @@ public interface OrderRepository extends JpaRepository<Order, Integer>, OrderRep
             SELECT
                 P.ID AS productId,
                 coalesce(E.TITLE,'EVENT_NOT_FOUND') AS eventTitle,
-                coalesce(E.ORGANIZED_BY, 27) AS organizedBy,
+                coalesce(E.ORGANIZED_BY, 'BESTUUR') AS organizedBy,
                 P.TITLE AS productTitle,
                 B.OP_PRICE AS price,
                 B.OP_AMOUNT AS amount,

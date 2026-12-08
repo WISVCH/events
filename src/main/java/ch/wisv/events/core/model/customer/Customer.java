@@ -65,6 +65,7 @@ public class Customer {
      * Field ldapGroups.
      */
     @ElementCollection(targetClass = LdapGroup.class)
+    @Enumerated(EnumType.STRING)
     private List<LdapGroup> ldapGroups;
 
     /**
