@@ -129,20 +129,6 @@ public class CustomerServiceImpl implements CustomerService {
     }
 
     /**
-     * Get a customer by rfidToken.
-     *
-     * @param token of type String
-     *
-     * @return Customer
-     */
-    @Override
-    public Customer getByRfidToken(String token) throws CustomerNotFoundException {
-        Optional<Customer> customer = customerRepository.findByRfidToken(token);
-
-        return customer.orElseThrow(() -> new CustomerNotFoundException("rfid token " + token));
-    }
-
-    /**
      * Add a new customer.
      *
      * @param customer customer model

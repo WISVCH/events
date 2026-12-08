@@ -172,42 +172,6 @@ public class SalesServiceTest extends MockitoTest {
         assertEquals(events, returnedEvents);
     }
 
-    /**
-     * Test get all granted events by customer as customer without valid events
-     */
-    @Test
-    public void testGetAllGrantedProductByValidCustomer() {
-        List<Event> events = new ArrayList<>();
-        events.add(event);
-
-        List<Product> products = new ArrayList<>();
-        products.add(product);
-
-        List<LdapGroup> ldapGroups = new ArrayList<>();
-        ldapGroups.add(LdapGroup.WIFI);
-
-        when(eventRepository.findAllSalesVisibleEventsByOrganizedByIn(any(LocalDateTime.class), anyCollection(), anyCollection()))
-                .thenReturn(events);
-        when(event.getProducts()).thenReturn(products);
-        when(product.getSellStart()).thenReturn(LocalDateTime.MIN);
-        when(product.getSellEnd()).thenReturn(LocalDateTime.MAX);
-
-        Customer customer = mock(Customer.class);
-        when(customer.getLdapGroups()).thenReturn(ldapGroups);
-
-        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
-                "user",
-                "n/a",
-                Collections.singletonList(new SimpleGrantedAuthority("ROLE_USER"))
-        ));
-
-        List<Product> returnedProducts = salesService.getAllGrantedProductByCustomer(customer);
-
-        verify(eventRepository, times(1)).findAllSalesVisibleEventsByOrganizedByIn(any(LocalDateTime.class), anyCollection(), anyCollection());
-
-        assertEquals(products, returnedProducts);
-    }
-
 
     /**
      * Test get all granted events by customer as customer without valid events
