@@ -2,7 +2,6 @@ package ch.wisv.events.admin.controller;
 
 import ch.wisv.events.core.admin.TreasurerData;
 import ch.wisv.events.core.admin.SalesExportSubmission;
-import ch.wisv.events.utils.LdapGroup;
 import ch.wisv.events.admin.utils.AggregatedProduct;
 
 
@@ -44,9 +43,14 @@ public class DashboardSalesExportController extends DashboardController {
      * @param orderRepository of type OrderRepository
      */
     @Autowired
-    public DashboardSalesExportController(OrderRepository orderRepository) {
+    public DashboardSalesExportController(OrderRepository orderRepository,
+            ch.wisv.events.core.service.committee.CommitteeService committeeService) {
         this.orderRepository = orderRepository;
+        this.committeeService = committeeService;
     }
+
+    /** CommitteeService, for the committees' display names. */
+    private final ch.wisv.events.core.service.committee.CommitteeService committeeService;
 
     /**
      * Index of vendor [GET "/"].
@@ -79,7 +83,7 @@ public class DashboardSalesExportController extends DashboardController {
 
         List<TreasurerData> treasurerData = orderRepository.findallPaymentsByMonth(SalesExportSubmission.getMonth(), SalesExportSubmission.getYear(), paymentMethods, SalesExportSubmission.isFreeProductsIncluded());
         
-        Map<Integer, AggregatedProduct> map = aggregateOrders(treasurerData);
+        Map<Integer, AggregatedProduct> map = aggregateOrders(treasurerData, committeeService::displayName);
 
         String csvContent = generateCsvContent(map);
 
@@ -108,7 +112,8 @@ public class DashboardSalesExportController extends DashboardController {
      *
      * @return map with entry per product, with the product id as key
      */
-    public static Map<Integer, AggregatedProduct> aggregateOrders(List<TreasurerData> treasurerData) {
+    public static Map<Integer, AggregatedProduct> aggregateOrders(List<TreasurerData> treasurerData,
+            java.util.function.Function<String, String> committeeName) {
         
         ListIterator<TreasurerData> listIterator = treasurerData.listIterator(treasurerData.size());
         
@@ -123,7 +128,7 @@ public class DashboardSalesExportController extends DashboardController {
                 AggregatedProduct product = new AggregatedProduct();
 
                 product.eventTitle = data.getEventTitle();
-                product.organizedBy = LdapGroup.intToString(data.getOrganizedBy());
+                product.organizedBy = committeeName.apply(data.getOrganizedBy());
                 product.productTitle = data.getProductTitle();
                 product.totalIncome = data.getPrice() * data.getAmount();
                 product.totalAmount = data.getAmount();

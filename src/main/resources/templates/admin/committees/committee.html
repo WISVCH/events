@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- The above 3 meta tags *must* come first in the head; any other head content must come *after* these tags -->
+    <meta name="description" content="">
+    <meta name="author" content="">
+    <!-- Icons -->
+    <link rel="apple-touch-icon" sizes="180x180" th:href="@{/icons/apple-touch-icon.png}">
+    <link rel="icon" type="image/png" sizes="32x32" th:href="@{/icons/favicon-32x32.png}">
+    <link rel="icon" type="image/png" sizes="16x16" th:href="@{/icons/favicon-16x16.png}">
+    <link rel="manifest" th:href="@{/icons/site.webmanifest}">
+    <link rel="mask-icon" th:href="@{/icons/safari-pinned-tab.svg}" color="#1e274a">
+    <link rel="shortcut icon" th:href="@{/icons/favicon.ico}">
+    <meta name="msapplication-TileColor" content="#2b5797">
+    <meta name="msapplication-config" th:content="@{/icons/browserconfig.xml}">
+    <meta name="theme-color" content="#ffffff">
+
+    <title>CH Events - Dashboard > Committees</title>
+
+    <!--Bootstrap core CSS -->
+    <link th:href="@{/webjars/wisvch-bootstrap-theme/dist/css/bootstrap.min.css}" rel="stylesheet">
+    <link rel="stylesheet" href="https://use.typekit.net/uet5duo.css" integrity="sha384-Bg9blBrAm2v7bP2AhXtjHdM8p8EeT4YJLHwfJ/1O257DAiLyqhVtYdCB3dzdZsmb" crossorigin="anonymous">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+    <link th:href="@{/css/dashboard.css}" rel="stylesheet">
+    <link th:href="@{/css/wisvch-dashboard.css}" rel="stylesheet">
+
+        <link rel="stylesheet" th:href="@{/webjars/font-awesome/css/all.min.css}">
+</head>
+
+<body>
+<nav th:replace="~{fragments/header :: header}"></nav>
+
+<div class="container-fluid">
+    <div class="row">
+        <nav th:replace="~{admin/sidebar :: sidebar}"></nav>
+
+        <!--/*@thymesVar id="committee" type="ch.wisv.events.core.model.committee.Committee"*/-->
+        <main class="col-sm-9 ml-sm-auto col-md-10 p-5" role="main">
+            <h1 th:text="${isNew} ? 'New committee' : 'Edit committee'">New committee</h1>
+
+            <div th:replace="~{fragments/messages :: messages}"></div>
+
+            <form th:action="${isNew} ? @{/administrator/committees/create} : @{/administrator/committees/edit/{name}(name=${committee.getName()})}"
+                  method="POST">
+                <div class="card">
+                    <h6 class="card-header">Details</h6>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label for="name">Group name*</label>
+                            <input th:if="${isNew}" type="text" class="form-control" id="name" name="name"
+                                   th:value="${committee.getName()}" required maxlength="64"
+                                   pattern="[A-Za-z0-9][A-Za-z0-9._\-]{0,63}">
+                            <input th:unless="${isNew}" type="text" class="form-control-plaintext" id="name"
+                                   th:value="${committee.getName()}" readonly>
+                            <small class="form-text text-muted" th:if="${isNew}">
+                                The committee's group name exactly as the CH login sends it, for example
+                                <code>w3cie</code>. Members of that group can sell and scan tickets for the committee's
+                                events. It cannot be changed later.
+                            </small>
+                        </div>
+                        <div class="form-group">
+                            <label for="displayName">Name*</label>
+                            <input type="text" class="form-control" id="displayName" name="displayName"
+                                   th:value="${committee.getDisplayName()}" required maxlength="100">
+                            <small class="form-text text-muted">Shown in the admin panel and the sales export.</small>
+                        </div>
+                        <div class="form-check" th:unless="${isNew}">
+                            <input type="checkbox" class="form-check-input" id="active" name="active" value="true"
+                                   th:checked="${committee.isActive()}">
+                            <label class="form-check-label" for="active">Active</label>
+                            <small class="form-text text-muted">
+                                Inactive committees are no longer offered for new events and webhooks. Existing events
+                                keep them.
+                            </small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mt-3">
+                    <div class="card-body">
+                        <input type="submit" class="btn btn-primary" value="Save committee">
+                        <a th:href="@{/administrator/committees}" class="btn btn-link">Cancel</a>
+                    </div>
+                </div>
+            </form>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/webjars/jquery/dist/jquery.slim.min.js}"></script>
+<script th:src="@{/webjars/popper.js/dist/umd/popper.min.js}"></script>
+<script th:src="@{/webjars/bootstrap/dist/js/bootstrap.min.js}"></script>
+</body>
+</html>

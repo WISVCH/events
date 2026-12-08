@@ -1,10 +1,10 @@
 package ch.wisv.events.core.service.auth;
 
+import ch.wisv.events.core.service.committee.CommitteeService;
 import ch.wisv.events.core.exception.normal.CustomerInvalidException;
 import ch.wisv.events.core.exception.normal.CustomerNotFoundException;
 import ch.wisv.events.core.model.customer.Customer;
 import ch.wisv.events.core.service.customer.CustomerService;
-import ch.wisv.events.utils.LdapGroup;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,11 +14,10 @@ import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Date;
-import java.util.Objects;
-import java.util.stream.Collectors;
 
 /**
  * AuthenticationService class.
@@ -39,12 +38,16 @@ public class AuthenticationServiceImpl implements AuthenticationService {
      */
     private final CustomerService customerService;
 
+    /** CommitteeService. */
+    private final CommitteeService committeeService;
+
     /**
      * Default constructor.
      *
      * @param customerService of type CustomerService.
      */
-    public AuthenticationServiceImpl(CustomerService customerService) {
+    public AuthenticationServiceImpl(CustomerService customerService, CommitteeService committeeService) {
+        this.committeeService = committeeService;
         this.customerService = customerService;
     }
 
@@ -157,18 +160,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 ? (Collection<String>) claim
                 : Collections.emptyList();
 
-        customer.setLdapGroups(
-                groups.stream()
-                        .map(ldapString -> {
-                            try {
-                                return LdapGroup.valueOf(ldapString.toUpperCase());
-                            } catch (IllegalArgumentException ignored) {
-                                return null;
-                            }
-                        })
-                        .filter(Objects::nonNull)
-                        .collect(Collectors.toList())
-        );
+        customer.setLdapGroups(new ArrayList<>(committeeService.fromGroups(groups)));
 
         customerService.update(customer);
     }

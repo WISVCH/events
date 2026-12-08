@@ -257,7 +257,7 @@ public class PaymentsServiceImpl implements PaymentsService {
 
             switch (paymentResponse.getStatus()) {
                 case PENDING -> orderService.updateOrderStatus(order,OrderStatus.PENDING);
-                case CANCELED -> orderService.updateOrderStatus(order,OrderStatus.CANCELLED);
+                case CANCELED, FAILED -> orderService.updateOrderStatus(order,OrderStatus.CANCELLED);
                 case EXPIRED -> orderService.updateOrderStatus(order,OrderStatus.EXPIRED);
                 case PAID -> orderService.updateOrderStatus(order,OrderStatus.PAID);
                 default -> orderService.updateOrderStatus(order,order.getStatus());

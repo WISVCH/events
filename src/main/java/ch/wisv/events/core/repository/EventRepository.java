@@ -4,7 +4,6 @@ import ch.wisv.events.core.admin.Attendance;
 import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.event.EventStatus;
 import ch.wisv.events.core.model.product.Product;
-import ch.wisv.events.utils.LdapGroup;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
@@ -57,7 +56,7 @@ public interface EventRepository extends JpaRepository<Event, Integer>, EventRep
      *
      * @param dateTime of type LocalDateTime
      * @param statuses of type EventStatus collection
-     * @param groups   of type LdapGroup collection
+     * @param groups   committee names
      *
      * @return list of events
      */
@@ -65,7 +64,7 @@ public interface EventRepository extends JpaRepository<Event, Integer>, EventRep
     List<Event> findAllSalesVisibleEventsByOrganizedByIn(
             @Param("dateTime") LocalDateTime dateTime,
             @Param("statuses") Collection<EventStatus> statuses,
-            @Param("groups") Collection<LdapGroup> groups
+            @Param("groups") Collection<String> groups
     );
 
     /**

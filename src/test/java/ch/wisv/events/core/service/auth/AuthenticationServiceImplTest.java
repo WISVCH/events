@@ -29,12 +29,25 @@ public class AuthenticationServiceImplTest extends MockitoTest {
     @Mock
     private CustomerService customerService;
 
+    /** CommitteeService: knows the committees BEHEER and W3CIE. */
+    private final ch.wisv.events.core.service.committee.CommitteeService committeeService =
+            new ch.wisv.events.core.service.committee.CommitteeServiceImpl(committeeRepository());
+
     /** AuthenticationService. */
     private AuthenticationServiceImpl authenticationService;
 
+    private static ch.wisv.events.core.repository.CommitteeRepository committeeRepository() {
+        ch.wisv.events.core.repository.CommitteeRepository repository =
+                org.mockito.Mockito.mock(ch.wisv.events.core.repository.CommitteeRepository.class);
+        org.mockito.Mockito.when(repository.findAllByOrderByDisplayNameAsc()).thenReturn(java.util.List.of(
+                new ch.wisv.events.core.model.committee.Committee("BEHEER", "Beheer"),
+                new ch.wisv.events.core.model.committee.Committee("W3CIE", "W3Cie")));
+        return repository;
+    }
+
     @Before
     public void setUp() {
-        authenticationService = new AuthenticationServiceImpl(customerService);
+        authenticationService = new AuthenticationServiceImpl(customerService, committeeService);
         authenticationService.setClaimName("google_groups");
     }
 
@@ -114,5 +127,26 @@ public class AuthenticationServiceImplTest extends MockitoTest {
         assertEquals(customer, authenticationService.getCurrentCustomer());
         assertNotEquals("email", oneTimeOrderCustomer.getEmail());
         assertEquals("email", customer.getEmail());
+    }
+
+    @Test
+    public void testGroupsBecomeCommittees() throws Exception {
+        Customer customer = new Customer();
+        customer.setSub("WISVCH.1234");
+
+        HashMap<String, Object> claims = new HashMap<>();
+        claims.put("sub", "WISVCH.1234");
+        claims.put("email", "email");
+        claims.put("given_name", "name");
+        claims.put("google_groups", java.util.List.of("beheer", "W3Cie", "not-a-committee", "users"));
+        OidcUserInfo userInfo = new OidcUserInfo(claims);
+        when(customerService.getBySub("WISVCH.1234")).thenReturn(customer);
+
+        Authentication auth = mock(Authentication.class);
+        when(auth.getPrincipal()).thenReturn(new DefaultOidcUser(null, new OidcIdToken("11", Instant.MIN, Instant.MAX, claims), userInfo));
+        SecurityContextHolder.getContext().setAuthentication(auth);
+
+        assertEquals(customer, authenticationService.getCurrentCustomer());
+        assertEquals(java.util.List.of("BEHEER", "W3CIE"), customer.getLdapGroups());
     }
 }

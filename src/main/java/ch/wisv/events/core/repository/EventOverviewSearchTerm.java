@@ -1,7 +1,6 @@
 package ch.wisv.events.core.repository;
 
 import ch.wisv.events.core.model.event.EventStatus;
-import ch.wisv.events.utils.LdapGroup;
 import java.util.Collection;
 
 /**
@@ -12,5 +11,5 @@ import java.util.Collection;
  * @param groups      organizers whose display name contains the word (may be empty)
  * @param statuses    statuses whose name contains the word (may be empty)
  */
-public record EventOverviewSearchTerm(String likePattern, Collection<LdapGroup> groups, Collection<EventStatus> statuses) {
+public record EventOverviewSearchTerm(String likePattern, Collection<String> groups, Collection<EventStatus> statuses) {
 }

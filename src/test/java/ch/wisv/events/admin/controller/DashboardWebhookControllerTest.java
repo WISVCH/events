@@ -93,7 +93,7 @@ public class DashboardWebhookControllerTest extends ControllerTest {
                                 .sessionAttr("webhook", webhook))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/administrator/webhooks/create"))
-                .andExpect(flash().attribute("error", "LDAP group can not be null!"));
+                .andExpect(flash().attribute("error", "Choose the committee of the webhook."));
     }
 
     @Test
@@ -170,7 +170,7 @@ public class DashboardWebhookControllerTest extends ControllerTest {
                                 .sessionAttr("webhook", webhook))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/administrator/webhooks/edit/" + webhook.getKey()))
-                .andExpect(flash().attribute("error", "LDAP group can not be null!"))
+                .andExpect(flash().attribute("error", "Choose the committee of the webhook."))
                 .andExpect(flash().attribute("webhook", any(Webhook.class)));
     }
 

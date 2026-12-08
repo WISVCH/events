@@ -4,6 +4,7 @@ import ch.wisv.events.core.model.webhook.WebhookTask;
 import ch.wisv.events.core.model.webhook.WebhookTaskStatus;
 import ch.wisv.events.core.repository.WebhookTaskRepository;
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +30,9 @@ public class WebhookTaskScheduler {
     /** Initial task interval delay in seconds */
     private static final int WEBHOOK_TASK_INTERVAL_INITIAL_DELAY = 600;
 
+    /** Sent and failed tasks are kept this long, so recent problems can still be looked up on the tasks page. */
+    static final int KEEP_FINISHED_TASKS_DAYS = 30;
+
     /** WebhookTaskRepository. */
     private final WebhookTaskRepository webhookTaskRepository;
 
@@ -40,6 +44,17 @@ public class WebhookTaskScheduler {
     @Autowired
     public WebhookTaskScheduler(WebhookTaskRepository webhookTaskRepository) {
         this.webhookTaskRepository = webhookTaskRepository;
+    }
+
+    /**
+     * Delete sent and failed tasks older than {@link #KEEP_FINISHED_TASKS_DAYS} days, every night. Without this the
+     * table only grows (about 9,600 tasks since 2018, each with its JSON payload).
+     */
+    @Scheduled(cron = "0 30 4 * * *", zone = "Europe/Amsterdam")
+    public void cleanUpFinishedTasks() {
+        int deleted = this.webhookTaskRepository.deleteFinishedCreatedBefore(
+                LocalDateTime.now().minusDays(KEEP_FINISHED_TASKS_DAYS));
+        log.info("Deleted " + deleted + " finished webhook tasks older than " + KEEP_FINISHED_TASKS_DAYS + " days");
     }
 
     /**

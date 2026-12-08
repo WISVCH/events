@@ -265,6 +265,11 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    public List<Order> getAllPendingCreatedBefore(LocalDateTime createdBefore) {
+        return orderRepository.findAllByStatusInAndCreatedAtBefore(List.of(OrderStatus.PENDING), createdBefore);
+    }
+
+    @Override
     public Page<OrderOverviewRow> getOverview(String search, List<OrderStatus> statuses, String eventKey, Pageable pageable) {
         return orderRepository.findOverview(OverviewSearch.containsPatterns(search), statuses, eventKey, pageable);
     }

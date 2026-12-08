@@ -1,7 +1,7 @@
 package ch.wisv.events.core.model.event;
 
 import ch.wisv.events.core.model.product.Product;
-import ch.wisv.events.utils.LdapGroup;
+import ch.wisv.events.core.model.committee.Committee;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -118,7 +118,7 @@ public class Event {
     /**
      * Commission/board which organizes the Event.
      */
-    private LdapGroup organizedBy;
+    private String organizedBy;
 
     /**
      * List of all the possible catergories.
@@ -134,7 +134,7 @@ public class Event {
         this.key = UUID.randomUUID().toString();
         this.products = new ArrayList<>();
         this.published = EventStatus.NOT_PUBLISHED;
-        this.organizedBy = LdapGroup.BESTUUR;
+        this.organizedBy = Committee.DEFAULT_ORGANIZER;
         this.categories = new ArrayList<>();
     }
 

@@ -23,7 +23,6 @@ import ch.wisv.events.core.service.order.OrderService;
 import ch.wisv.events.core.service.ticket.TicketService;
 import ch.wisv.events.core.service.webhook.WebhookService;
 import ch.wisv.events.core.util.VatRate;
-import ch.wisv.events.utils.LdapGroup;
 import com.google.common.collect.ImmutableList;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -132,7 +131,7 @@ public abstract class ControllerTest {
         event.setTarget(100);
         event.setDescription("description");
         event.setShortDescription("short description");
-        event.setOrganizedBy(LdapGroup.BEHEER);
+        event.setOrganizedBy("BEHEER");
 
         eventRepository.saveAndFlush(event);
 
@@ -237,7 +236,7 @@ public abstract class ControllerTest {
     protected Webhook createWebhook() {
         Webhook webhook = new Webhook();
         webhook.setActive(true);
-        webhook.setLdapGroup(LdapGroup.BEHEER);
+        webhook.setLdapGroup("BEHEER");
         webhook.setPayloadUrl("https://test.frl/");
         webhook.setSecret("secret");
         webhook.setWebhookTriggers(ImmutableList.of(WebhookTrigger.EVENT_CREATE_UPDATE));

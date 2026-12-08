@@ -6,7 +6,6 @@ import ch.wisv.events.EventsApplicationTest;
 import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.event.EventStatus;
 import ch.wisv.events.core.model.product.Product;
-import ch.wisv.events.utils.LdapGroup;
 import com.google.common.collect.ImmutableList;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -53,10 +52,10 @@ public class DashboardEventControllerTest extends ControllerTest {
 
     @Test
     public void testDataSumsSoldAndReservedOverProducts() throws Exception {
-        Event event = this.createEventAt("With products", LocalDateTime.now().plusDays(1), LdapGroup.BEHEER);
+        Event event = this.createEventAt("With products", LocalDateTime.now().plusDays(1), "BEHEER");
         this.linkProduct(event, 3, 1);
         this.linkProduct(event, 5, 2);
-        this.createEventAt("Without products", LocalDateTime.now().plusDays(2), LdapGroup.BEHEER);
+        this.createEventAt("Without products", LocalDateTime.now().plusDays(2), "BEHEER");
 
         mockMvc.perform(get("/administrator/events/data").param("draw", "7"))
                 .andExpect(status().isOk())
@@ -82,7 +81,7 @@ public class DashboardEventControllerTest extends ControllerTest {
     public void testDataPagingAndSortByStart() throws Exception {
         LocalDateTime base = LocalDateTime.now().plusDays(1);
         for (int i = 0; i < 5; i++) {
-            this.createEventAt("Event " + i, base.plusDays(i), LdapGroup.BEHEER);
+            this.createEventAt("Event " + i, base.plusDays(i), "BEHEER");
         }
 
         mockMvc.perform(get("/administrator/events/data")
@@ -99,10 +98,10 @@ public class DashboardEventControllerTest extends ControllerTest {
     @Test
     public void testDataUpcomingAndPastPeriods() throws Exception {
         LocalDateTime now = LocalDateTime.now();
-        this.createEventAt("Ended yesterday", now.minusDays(1), LdapGroup.BEHEER);
-        this.createEventAt("Next month", now.plusMonths(1), LdapGroup.BEHEER);
-        this.createEventAt("Running now", now.minusMinutes(30), LdapGroup.BEHEER);
-        this.createEventAt("Tomorrow", now.plusDays(1), LdapGroup.BEHEER);
+        this.createEventAt("Ended yesterday", now.minusDays(1), "BEHEER");
+        this.createEventAt("Next month", now.plusMonths(1), "BEHEER");
+        this.createEventAt("Running now", now.minusMinutes(30), "BEHEER");
+        this.createEventAt("Tomorrow", now.plusDays(1), "BEHEER");
 
         // Upcoming: not ended yet, including the running event, soonest first (as the page asks for it).
         mockMvc.perform(get("/administrator/events/data").param("period", "upcoming")
@@ -137,9 +136,9 @@ public class DashboardEventControllerTest extends ControllerTest {
     @Test
     public void testDataSortByTitle() throws Exception {
         LocalDateTime base = LocalDateTime.now().plusDays(1);
-        this.createEventAt("Bravo", base, LdapGroup.BEHEER);
-        this.createEventAt("Alpha", base.plusDays(1), LdapGroup.BEHEER);
-        this.createEventAt("Charlie", base.plusDays(2), LdapGroup.BEHEER);
+        this.createEventAt("Bravo", base, "BEHEER");
+        this.createEventAt("Alpha", base.plusDays(1), "BEHEER");
+        this.createEventAt("Charlie", base.plusDays(2), "BEHEER");
 
         mockMvc.perform(get("/administrator/events/data")
                         .param("order[0][column]", "0").param("order[0][dir]", "asc"))
@@ -152,8 +151,8 @@ public class DashboardEventControllerTest extends ControllerTest {
     public void testDataSearchByTitleOrganizerAndStatus() throws Exception {
         LocalDateTime base = LocalDateTime.now().plusDays(1);
         // Title deliberately does not contain the organizer name, so the organizer search is tested on its own.
-        this.createEventAt("Tasting evening", base, LdapGroup.CHOCO);
-        this.createEventAt("Symposium", base.plusDays(1), LdapGroup.BEHEER);
+        this.createEventAt("Tasting evening", base, "CHOCO");
+        this.createEventAt("Symposium", base.plusDays(1), "BEHEER");
 
         // title, case-insensitive
         mockMvc.perform(get("/administrator/events/data").param("search[value]", "SYMPO"))
@@ -178,9 +177,9 @@ public class DashboardEventControllerTest extends ControllerTest {
     @Test
     public void testDataSearchMultipleWordsMustAllMatch() throws Exception {
         LocalDateTime base = LocalDateTime.now().plusDays(1);
-        this.createEventAt("Tasting evening", base, LdapGroup.CHOCO);
-        this.createEventAt("Tasting afternoon", base.plusDays(1), LdapGroup.BEHEER);
-        this.createEventAt("Lecture evening", base.plusDays(2), LdapGroup.CHOCO);
+        this.createEventAt("Tasting evening", base, "CHOCO");
+        this.createEventAt("Tasting afternoon", base.plusDays(1), "BEHEER");
+        this.createEventAt("Lecture evening", base.plusDays(2), "CHOCO");
 
         // Every word must match some column: "choco" (organizer) AND "evening" (title) excludes "Tasting afternoon".
         mockMvc.perform(get("/administrator/events/data").param("search[value]", "choco evening"))
@@ -197,8 +196,8 @@ public class DashboardEventControllerTest extends ControllerTest {
 
     @Test
     public void testDataSearchByStartDate() throws Exception {
-        this.createEventAt("March event", LocalDateTime.of(2031, 3, 14, 19, 30), LdapGroup.BEHEER);
-        this.createEventAt("April event", LocalDateTime.of(2031, 4, 2, 19, 30), LdapGroup.BEHEER);
+        this.createEventAt("March event", LocalDateTime.of(2031, 3, 14, 19, 30), "BEHEER");
+        this.createEventAt("April event", LocalDateTime.of(2031, 4, 2, 19, 30), "BEHEER");
 
         mockMvc.perform(get("/administrator/events/data").param("search[value]", "2031-03"))
                 .andExpect(jsonPath("$.recordsFiltered").value(1))
@@ -227,7 +226,7 @@ public class DashboardEventControllerTest extends ControllerTest {
 
     @Test
     public void testDataProgressMatchesEventForZeroTarget() throws Exception {
-        Event event = this.createEventAt("Zero target", LocalDateTime.now().plusDays(1), LdapGroup.BEHEER);
+        Event event = this.createEventAt("Zero target", LocalDateTime.now().plusDays(1), "BEHEER");
         event.setTarget(0);
         eventRepository.saveAndFlush(event);
         this.linkProduct(event, 4, 0);
@@ -237,7 +236,7 @@ public class DashboardEventControllerTest extends ControllerTest {
                 .andExpect(jsonPath("$.data[0].reservedProgress").value(event.calcReservedProcess()));
     }
 
-    private Event createEventAt(String title, LocalDateTime start, LdapGroup organizedBy) {
+    private Event createEventAt(String title, LocalDateTime start, String organizedBy) {
         Event event = this.createEvent();
         event.setTitle(title);
         // Postgres keeps microseconds, LocalDateTime.now() on Linux has nanoseconds: truncate so the value that is read

@@ -61,11 +61,11 @@
                                         </label>
                                     </div>
                                     <div class="form-group col-sm-12">
-                                        <label>LDAP group*
+                                        <label>Committee*
                                             <select class="mb-0 form-control" th:field="*{ldapGroup}" required>
-                                                <option th:each="group : ${T(ch.wisv.events.utils.LdapGroup).values()}"
-                                                        th:value="${group}"
-                                                        th:text="${group.getName()}">
+                                                <option th:each="group : ${@committees.getSelectable(webhook.ldapGroup)}"
+                                                        th:value="${group.getName()}"
+                                                        th:text="${group.getDisplayName()}">
                                                 </option>
                                             </select>
                                             <small class="form-text text-muted">

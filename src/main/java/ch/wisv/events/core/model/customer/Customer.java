@@ -1,6 +1,5 @@
 package ch.wisv.events.core.model.customer;
 
-import ch.wisv.events.utils.LdapGroup;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -64,8 +63,8 @@ public class Customer {
     /**
      * Field ldapGroups.
      */
-    @ElementCollection(targetClass = LdapGroup.class)
-    private List<LdapGroup> ldapGroups;
+    @ElementCollection
+    private List<String> ldapGroups;
 
     /**
      * Field createdAt when the Customer has been created.

@@ -74,18 +74,18 @@ public class WebhookPublisher {
      * @return boolean
      */
     private boolean isWebhookAuthenticated(Webhook webhook, Object content) {
-        if (webhook.getLdapGroup() == ch.wisv.events.utils.LdapGroup.BEHEER) {
+        if (ch.wisv.events.core.model.committee.Committee.ALL_EVENTS_WEBHOOK_GROUP.equals(webhook.getLdapGroup())) {
             return true;
         } else {
             if (content instanceof Event event) {
 
-                return webhook.getLdapGroup() == event.getOrganizedBy();
+                return java.util.Objects.equals(webhook.getLdapGroup(), event.getOrganizedBy());
             } else if (content instanceof Product product) {
 
                 try {
                     Event event = eventService.getByProduct(product);
 
-                    if (event.getOrganizedBy() == webhook.getLdapGroup()) {
+                    if (java.util.Objects.equals(event.getOrganizedBy(), webhook.getLdapGroup())) {
                         return true;
                     }
                 } catch (EventNotFoundException ignored) {

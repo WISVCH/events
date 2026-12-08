@@ -4,7 +4,6 @@ import ch.wisv.events.core.model.customer.Customer;
 import ch.wisv.events.core.model.order.Order;
 import ch.wisv.events.core.service.auth.AuthenticationService;
 import ch.wisv.events.core.service.mail.MailService;
-import ch.wisv.events.utils.LdapGroup;
 import ch.wisv.events.webshop.service.PaymentsService;
 import com.google.common.collect.ImmutableList;
 import org.mockito.Mockito;
@@ -52,7 +51,7 @@ public class EventsApplicationTest {
     public AuthenticationService authenticationService() {
         AuthenticationService service = Mockito.mock(AuthenticationService.class);
         Customer customer = new Customer();
-        customer.setLdapGroups(ImmutableList.of(LdapGroup.BEHEER));
+        customer.setLdapGroups(ImmutableList.of("BEHEER"));
         Mockito.when(service.getCurrentCustomer()).thenReturn(customer);
 
         return service;
@@ -63,7 +62,7 @@ public class EventsApplicationTest {
     public OAuth2AuthorizedClientService oauth2AuthorizedClientService() {
         OAuth2AuthorizedClientService service = Mockito.mock(OAuth2AuthorizedClientService.class);
 //        Customer customer = new Customer();
-//        customer.setLdapGroups(ImmutableList.of(LdapGroup.BEHEER));
+//        customer.setLdapGroups(ImmutableList.of("BEHEER"));
 //        Mockito.when(service.getCurrentCustomer()).thenReturn(customer);
 
         return service;

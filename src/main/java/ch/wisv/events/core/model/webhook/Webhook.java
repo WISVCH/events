@@ -41,7 +41,7 @@ public class Webhook {
     /**
      * Field ldapGroup.
      */
-    private ch.wisv.events.utils.LdapGroup ldapGroup;
+    private String ldapGroup;
 
     /**
      * Field webhookTriggers.
