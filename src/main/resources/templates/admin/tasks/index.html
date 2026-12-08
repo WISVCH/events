@@ -39,7 +39,8 @@
         <nav th:replace="~{admin/sidebar :: sidebar}"></nav>
 
         <main class="col-sm-9 ml-sm-auto col-md-10 p-5" role="main">
-            <h1>Pending tasks</h1>
+            <h1>Webhook tasks</h1>
+            <p class="text-muted">The 500 most recent webhook calls, newest first.</p>
 
             <div th:replace="~{fragments/messages :: messages}"></div>
 

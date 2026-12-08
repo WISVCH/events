@@ -35,7 +35,7 @@ public class DashboardTasksController extends DashboardController {
      */
     @GetMapping()
     public String index(Model model) {
-        model.addAttribute(OBJ_TASKS, webhookTaskService.getAll());
+        model.addAttribute(OBJ_TASKS, webhookTaskService.getLatest());
 
         return "admin/tasks/index";
     }

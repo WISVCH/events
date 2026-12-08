@@ -212,12 +212,13 @@
                 <div class="col">
                     <div class="card mt-3">
                         <div class="card-body">
-                            <a th:href="@{'/administrator/events/delete/' + ${event.getKey()}}"
-                               th:data-confirm-delete="|Are you sure you want to delete  ${event.title} ?|"
-                               onclick="if (!confirm(this.getAttribute('data-confirm-delete'))) return false"
-                               class="btn btn-danger">
-                                <i class="far fa-trash-alt"></i> Delete event
-                            </a>
+                            <form th:action="@{'/administrator/events/delete/' + ${event.getKey()}}" method="post"
+                                  th:data-confirm-delete="|Are you sure you want to delete ${event.title}?|"
+                                  onsubmit="return confirm(this.getAttribute('data-confirm-delete'))">
+                                <button type="submit" class="btn btn-danger">
+                                    <i class="far fa-trash-alt"></i> Delete event
+                                </button>
+                            </form>
                         </div>
                     </div>
                 </div>

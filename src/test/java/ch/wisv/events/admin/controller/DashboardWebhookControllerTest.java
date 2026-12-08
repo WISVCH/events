@@ -175,24 +175,33 @@ public class DashboardWebhookControllerTest extends ControllerTest {
     }
 
     @Test
-    public void testDeleteGet() throws Exception {
+    public void testDeletePost() throws Exception {
         Webhook webhook = this.createWebhook();
         webhookRepository.saveAndFlush(webhook);
 
-        mockMvc.perform(get("/administrator/webhooks/delete/" + webhook.getKey()))
+        mockMvc.perform(post("/administrator/webhooks/delete/" + webhook.getKey()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/administrator/webhooks"))
                 .andExpect(flash().attribute("success", "Webhook for " + webhook.getPayloadUrl() + " has been deleted!"));
     }
 
     @Test
-    public void testDeleteGetNotFound() throws Exception {
+    public void testDeletePostNotFound() throws Exception {
         Webhook webhook = this.createWebhook();
         webhookRepository.saveAndFlush(webhook);
 
-        mockMvc.perform(get("/administrator/webhooks/delete/not-found"))
+        mockMvc.perform(post("/administrator/webhooks/delete/not-found"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/administrator/webhooks"))
                 .andExpect(flash().attribute("error", "Webhook with key not-found not found!"));
+    }
+
+    @Test
+    public void testDeleteGetIsNotAllowed() throws Exception {
+        Webhook webhook = this.createWebhook();
+        webhookRepository.saveAndFlush(webhook);
+
+        mockMvc.perform(get("/administrator/webhooks/delete/" + webhook.getKey()))
+                .andExpect(status().isMethodNotAllowed());
     }
 }

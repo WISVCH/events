@@ -114,20 +114,6 @@ public class MailServiceImpl implements MailService {
     }
 
     /**
-     * Method mails about a error.
-     *
-     * @param subject   of type String
-     * @param exception of type Exception
-     */
-    @Override
-    public void sendError(String subject, Exception exception) {
-        final Context ctx = new Context(new Locale("en"));
-        ctx.setVariable("exception", exception);
-
-        this.sendMailWithContent("w3cie@ch.tudelft.nl", subject, this.templateEngine.process("mail/error", ctx));
-    }
-
-    /**
      * Send an Order Reservation mail.
      *
      * @param order of type Order

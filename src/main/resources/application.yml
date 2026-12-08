@@ -6,6 +6,12 @@ server:
     enabled: true
 
 spring:
+  servlet:
+    multipart:
+      # Event images are uploaded with the event form. Keep max-file-size in sync with the check in
+      # templates/admin/events/event.html.
+      max-file-size: 5MB
+      max-request-size: 6MB
   web:
     resources:
       chain:

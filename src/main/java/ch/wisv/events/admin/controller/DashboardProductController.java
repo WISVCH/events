@@ -6,6 +6,7 @@ import ch.wisv.events.admin.utils.ProductTableRow;
 import ch.wisv.events.core.exception.normal.EventNotFoundException;
 import ch.wisv.events.core.exception.normal.ProductInvalidException;
 import ch.wisv.events.core.exception.normal.ProductNotFoundException;
+import ch.wisv.events.core.exception.runtime.ProductAlreadyLinkedException;
 import ch.wisv.events.core.model.event.Event;
 import ch.wisv.events.core.model.product.Product;
 import ch.wisv.events.core.model.product.ProductOverviewRow;
@@ -17,6 +18,7 @@ import ch.wisv.events.core.service.ticket.TicketService;
 import ch.wisv.events.core.webhook.WebhookPublisher;
 import java.time.LocalDateTime;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -305,24 +307,40 @@ public class DashboardProductController extends DashboardController {
     }
 
     /**
-     * Get request to delete a Product.
+     * Post request to delete a Product.
      *
      * @param redirectAttributes Spring RedirectAttributes
      * @param key                key of a Product
      *
      * @return redirect
      */
-    @GetMapping("/delete/{key}")
+    @PostMapping("/delete/{key}")
     public String delete(RedirectAttributes redirectAttributes, @PathVariable String key) {
+        Product product;
         try {
-            Product product = productService.getByKey(key);
-            productService.delete(product);
-            webhookPublisher.createWebhookTask(WebhookTrigger.PRODUCT_DELETE, product);
-
-            redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Product " + product.getTitle() + " has been deleted!");
+            product = productService.getByKey(key);
         } catch (ProductNotFoundException e) {
             redirectAttributes.addFlashAttribute(FLASH_ERROR, e.getMessage());
+
+            return "redirect:/administrator/products";
         }
+
+        try {
+            productService.delete(product);
+        } catch (ProductAlreadyLinkedException e) {
+            redirectAttributes.addFlashAttribute(FLASH_ERROR, "Product " + product.getTitle()
+                    + " is still part of an event or another product. Remove it there first, then delete it.");
+
+            return "redirect:/administrator/products/view/" + product.getKey();
+        } catch (DataIntegrityViolationException e) {
+            redirectAttributes.addFlashAttribute(FLASH_ERROR, "Product " + product.getTitle()
+                    + " can't be deleted, because orders, tickets or other products still refer to it.");
+
+            return "redirect:/administrator/products/view/" + product.getKey();
+        }
+
+        webhookPublisher.createWebhookTask(WebhookTrigger.PRODUCT_DELETE, product);
+        redirectAttributes.addFlashAttribute(FLASH_SUCCESS, "Product " + product.getTitle() + " has been deleted!");
 
         return "redirect:/administrator/products";
     }

@@ -188,10 +188,10 @@ public class DashboardProductControllerTest extends ControllerTest {
         Product product = this.createProduct();
         product.setTitle(title);
         product.setCost(cost);
-        product.setSold(sold);
-        product.setReserved(reserved);
         product.setMaxSold(maxSold);
-        return productRepository.saveAndFlush(product);
+        productRepository.saveAndFlush(product);
+        this.setProductCounters(product, sold, reserved);
+        return product;
     }
 
     @Test
@@ -568,22 +568,44 @@ public class DashboardProductControllerTest extends ControllerTest {
     }
 
     @Test
-    public void testDeleteGet() throws Exception {
+    public void testDeletePost() throws Exception {
         Product product = this.createProduct();
         productRepository.saveAndFlush(product);
 
-        mockMvc.perform(get("/administrator/products/delete/" + product.getKey()))
+        mockMvc.perform(post("/administrator/products/delete/" + product.getKey()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/administrator/products"))
                 .andExpect(flash().attribute("success", "Product Product product has been deleted!"));
     }
 
     @Test
-    public void testDeleteGetNotFound() throws Exception {
-        mockMvc.perform(get("/administrator/products/delete/not-found"))
+    public void testDeletePostNotFound() throws Exception {
+        mockMvc.perform(post("/administrator/products/delete/not-found"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/administrator/products"))
                 .andExpect(flash().attribute("error", "Product with key not-found not found!"));
+    }
+
+    @Test
+    public void testDeletePostLinkedProduct() throws Exception {
+        Product product = this.createProduct();
+        product.setLinked(true);
+        productRepository.saveAndFlush(product);
+
+        mockMvc.perform(post("/administrator/products/delete/" + product.getKey()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/administrator/products/view/" + product.getKey()))
+                .andExpect(flash().attribute("error", "Product Product product is still part of an event or another "
+                        + "product. Remove it there first, then delete it."));
+    }
+
+    @Test
+    public void testDeleteGetIsNotAllowed() throws Exception {
+        Product product = this.createProduct();
+        productRepository.saveAndFlush(product);
+
+        mockMvc.perform(get("/administrator/products/delete/" + product.getKey()))
+                .andExpect(status().isMethodNotAllowed());
     }
 
 

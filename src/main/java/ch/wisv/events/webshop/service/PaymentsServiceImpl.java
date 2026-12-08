@@ -12,12 +12,12 @@ import ch.wisv.events.core.model.order.Order;
 import ch.wisv.events.core.model.order.OrderProduct;
 import ch.wisv.events.core.model.order.OrderStatus;
 import ch.wisv.events.core.model.order.PaymentMethod;
-import ch.wisv.events.core.service.mail.MailService;
 import ch.wisv.events.core.service.order.OrderService;
 
 import ch.wisv.events.webshop.models.CHPaymentRequest;
 import ch.wisv.events.webshop.models.CHPaymentResponse;
 import jakarta.validation.constraints.NotNull;
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -38,6 +38,7 @@ import java.util.*;
  */
 @Validated
 @Service
+@Slf4j
 public class PaymentsServiceImpl implements PaymentsService {
 
     /**
@@ -49,11 +50,6 @@ public class PaymentsServiceImpl implements PaymentsService {
      * Mollie Client.
      */
     private final Client mollie;
-
-    /**
-     * MailService.
-     */
-    private final MailService mailService;
 
     /**
      * Payments client url for mollie.
@@ -83,19 +79,16 @@ public class PaymentsServiceImpl implements PaymentsService {
      *
      * @param orderService of type OrderService
      * @param apiKey       of type String
-     * @param mailService  of type MailService
      */
     @Autowired
-    public PaymentsServiceImpl(OrderService orderService, @Value("${mollie.apikey:null}") String apiKey, MailService mailService, OAuth2AuthorizedClientService authorizedClientService) {
+    public PaymentsServiceImpl(OrderService orderService, @Value("${mollie.apikey:null}") String apiKey, OAuth2AuthorizedClientService authorizedClientService) {
         this.orderService = orderService;
-        this.mailService = mailService;
         this.mollie = new ClientBuilder().withApiKey(apiKey).build();
         this.authorizedClientService = authorizedClientService;
     }
 
-    public PaymentsServiceImpl(OrderService orderService, Client mollie, MailService mailService) {
+    public PaymentsServiceImpl(OrderService orderService, Client mollie) {
         this.orderService = orderService;
-        this.mailService = mailService;
         this.mollie = mollie;
     }
 
@@ -272,7 +265,7 @@ public class PaymentsServiceImpl implements PaymentsService {
             return orderService.saveAndFlush(order);
 
         } catch (MollieException e) {
-            mailService.sendError("Payment provider is not responding", e);
+            log.error("Mollie error while updating order " + order.getPublicReference(), e);
             handleMollieError(e);
             return order;
         } catch (EventsException e){

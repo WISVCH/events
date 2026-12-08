@@ -30,13 +30,13 @@ public class WebhookTaskServiceImpl implements WebhookTaskService {
     }
 
     /**
-     * Method getAll returns the all of this WebhookTaskService object.
+     * The 500 most recent tasks, newest first.
      *
      * @return List of WebhookTask.
      */
     @Override
-    public List<WebhookTask> getAll() {
-        return webhookTaskRepository.findAllByOrderByCreatedAtDesc();
+    public List<WebhookTask> getLatest() {
+        return webhookTaskRepository.findTop500ByOrderByCreatedAtDesc();
     }
 
     /**

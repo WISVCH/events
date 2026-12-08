@@ -128,12 +128,13 @@
                 <div class="col">
                     <div class="card mt-3">
                         <div class="card-body">
-                            <a th:href="@{'/administrator/customers/delete/' + ${customer.getKey()}}"
-                               th:data-confirm-delete="|Are you sure you want to delete  ${customer.name} ?|"
-                               onclick="if (!confirm(this.getAttribute('data-confirm-delete'))) return false"
-                               class="btn btn-danger">
-                                <i class="far fa-trash-alt"></i> Delete customer
-                            </a>
+                            <form th:action="@{'/administrator/customers/delete/' + ${customer.getKey()}}" method="post"
+                                  th:data-confirm-delete="|Are you sure you want to delete ${customer.name}?|"
+                                  onsubmit="return confirm(this.getAttribute('data-confirm-delete'))">
+                                <button type="submit" class="btn btn-danger">
+                                    <i class="far fa-trash-alt"></i> Delete customer
+                                </button>
+                            </form>
                         </div>
                     </div>
                 </div>

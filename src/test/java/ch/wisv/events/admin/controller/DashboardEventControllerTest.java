@@ -24,6 +24,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -250,8 +251,7 @@ public class DashboardEventControllerTest extends ControllerTest {
 
     private void linkProduct(Event event, int sold, int reserved) {
         Product product = this.createProduct();
-        product.setSold(sold);
-        product.setReserved(reserved);
+        this.setProductCounters(product, sold, reserved);
         event.addProduct(product);
         productRepository.saveAndFlush(product);
         eventRepository.saveAndFlush(event);
@@ -354,6 +354,40 @@ public class DashboardEventControllerTest extends ControllerTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/administrator/events"))
                 .andExpect(flash().attribute("success", "Event Events has been created!"));
+    }
+
+    @Test
+    public void testCreatePostWithImage() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.multipart("/administrator/events/create/")
+                                .file(new MockMultipartFile("file", "banner.png", "image/png", new byte[]{1, 2, 3}))
+                                .param("title", "Events")
+                                .param("shortDescription", "Short description")
+                                .param("description", "Description")
+                                .param("start", "2018-01-01T10:00")
+                                .param("ending", "2018-01-01T11:00")
+                                .param("target", "100")
+                                .param("maxSold", "100")
+                                .sessionAttr("event", new Event()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/administrator/events"))
+                .andExpect(flash().attribute("success", "Event Events has been created!"));
+    }
+
+    @Test
+    public void testCreatePostRejectsNonImage() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.multipart("/administrator/events/create/")
+                                .file(new MockMultipartFile("file", "page.html", "text/html", "<script></script>".getBytes()))
+                                .param("title", "Events")
+                                .param("shortDescription", "Short description")
+                                .param("description", "Description")
+                                .param("start", "2018-01-01T10:00")
+                                .param("ending", "2018-01-01T11:00")
+                                .param("target", "100")
+                                .param("maxSold", "100")
+                                .sessionAttr("event", new Event()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/administrator/events/create"))
+                .andExpect(flash().attribute("error", "The image must be a PNG, JPEG, GIF or WebP file."));
     }
 
     @Test
@@ -774,7 +808,7 @@ public class DashboardEventControllerTest extends ControllerTest {
     public void testDelete() throws Exception {
         Event event = this.createEvent();
 
-        mockMvc.perform(get("/administrator/events/delete/" + event.getKey()))
+        mockMvc.perform(post("/administrator/events/delete/" + event.getKey()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/administrator/events"))
                 .andExpect(flash().attribute("success", "Event " + event.getTitle() + " has been deleted!"));
@@ -782,9 +816,17 @@ public class DashboardEventControllerTest extends ControllerTest {
 
     @Test
     public void testDeleteNotFound() throws Exception {
-        mockMvc.perform(get("/administrator/events/delete/not-found"))
+        mockMvc.perform(post("/administrator/events/delete/not-found"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/administrator/events"))
                 .andExpect(flash().attribute("error", "Event with key not-found not found!"));
+    }
+
+    @Test
+    public void testDeleteGetIsNotAllowed() throws Exception {
+        Event event = this.createEvent();
+
+        mockMvc.perform(get("/administrator/events/delete/" + event.getKey()))
+                .andExpect(status().isMethodNotAllowed());
     }
 }

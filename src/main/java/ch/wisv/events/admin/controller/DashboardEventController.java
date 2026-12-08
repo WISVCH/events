@@ -25,6 +25,7 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.core.io.InputStreamResource;
@@ -209,9 +210,7 @@ public class DashboardEventController extends DashboardController {
     @PostMapping("/create")
     public String create(RedirectAttributes redirect, @ModelAttribute Event event, @RequestParam("file") MultipartFile file) {
         try {
-            if (file.getSize() > 0) {
-                eventService.addDocumentImage(event, documentService.storeDocument(file));
-            }
+            this.storeImage(event, file);
             if (event.getExternalProductUrl() != null && event.getExternalProductUrl().length() == 0){
                event.setExternalProductUrl(null);
             }
@@ -273,9 +272,7 @@ public class DashboardEventController extends DashboardController {
             @RequestParam("file") MultipartFile file
     ) {
         try {
-            if (file.getSize() > 0) {
-                eventService.addDocumentImage(event, documentService.storeDocument(file));
-            }
+            this.storeImage(event, file);
             event.setKey(key);
             if (event.getExternalProductUrl() != null && event.getExternalProductUrl().length() == 0){
                event.setExternalProductUrl(null);
@@ -395,14 +392,14 @@ public class DashboardEventController extends DashboardController {
     }
 
     /**
-     * Get request to delete event by Key.
+     * Post request to delete event by Key.
      *
      * @param redirect of type RedirectAttributes
      * @param key      PathVariable key of the Event
      *
      * @return redirect
      */
-    @GetMapping("/delete/{key}")
+    @PostMapping("/delete/{key}")
     public String deleteEvent(RedirectAttributes redirect, @PathVariable String key) {
         try {
             Event event = eventService.getByKey(key);
@@ -414,5 +411,30 @@ public class DashboardEventController extends DashboardController {
         }
 
         return "redirect:/administrator/events";
+    }
+
+    /** Content types accepted for event images. */
+    private static final Set<String> IMAGE_TYPES = Set.of("image/png", "image/jpeg", "image/gif", "image/webp");
+
+    /**
+     * Store an uploaded image and attach it to the event. Does nothing when no file was chosen.
+     *
+     * @param event of type Event
+     * @param file  of type MultipartFile
+     *
+     * @throws EventInvalidException when the file is not an image
+     * @throws IOException           when the file cannot be read
+     */
+    private void storeImage(Event event, MultipartFile file) throws EventInvalidException, IOException {
+        if (file.isEmpty()) {
+            return;
+        }
+
+        // Set.of(...).contains(null) throws, and a multipart part may have no content type.
+        if (file.getContentType() == null || !IMAGE_TYPES.contains(file.getContentType())) {
+            throw new EventInvalidException("The image must be a PNG, JPEG, GIF or WebP file.");
+        }
+
+        eventService.addDocumentImage(event, documentService.storeDocument(file));
     }
 }

@@ -167,10 +167,17 @@
                                 <div class="row form">
                                     <div class="col">
                                         <div class="form-group">
+                                            <img id="image-preview" class="img-fluid rounded mb-2" alt="Event image"
+                                                 th:src="${event.getImageUrl()}"
+                                                 th:classappend="${event.getImageUrl() == null} ? 'd-none'">
                                             <label class="custom-file w-100">
-                                                <input type="file" id="file" name="file" class="custom-file-input">
-                                                <span class="custom-file-label"></span>
+                                                <input type="file" id="file" name="file" class="custom-file-input"
+                                                       accept="image/png,image/jpeg,image/gif,image/webp"
+                                                       aria-describedby="file-help file-error">
+                                                <span class="custom-file-label" id="file-label">Choose an image</span>
                                             </label>
+                                            <small id="file-help" class="form-text text-muted">PNG, JPEG, GIF or WebP, at most 5 MB.</small>
+                                            <div id="file-error" class="invalid-feedback" role="alert"></div>
                                         </div>
                                     </div>
                                 </div>
@@ -500,6 +507,37 @@
         if (descriptionValidationAttempted) {
             validateDescription();
         }
+    });
+
+    // Must match spring.servlet.multipart.max-file-size in application.yml.
+    const maxImageBytes = 5 * 1024 * 1024;
+    const allowedImageTypes = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+    const fileInput = $('#file');
+    const fileLabel = $('#file-label');
+    const fileError = $('#file-error');
+    const imagePreview = $('#image-preview');
+
+    fileInput.on('change', function () {
+        const file = this.files[0];
+        let error = '';
+
+        if (file && allowedImageTypes.indexOf(file.type) === -1) {
+            error = 'Please choose a PNG, JPEG, GIF or WebP image.';
+        } else if (file && file.size > maxImageBytes) {
+            error = 'This image is ' + (file.size / 1024 / 1024).toFixed(1) + ' MB. Please choose one of at most 5 MB.';
+        }
+
+        fileInput.toggleClass('is-invalid', error !== '');
+        fileError.text(error).toggleClass('d-block', error !== '');
+
+        if (!file || error) {
+            this.value = '';
+            fileLabel.text('Choose an image');
+            return;
+        }
+
+        fileLabel.text(file.name);
+        imagePreview.attr('src', URL.createObjectURL(file)).removeClass('d-none');
     });
 
     eventForm.on('submit', function (event) {

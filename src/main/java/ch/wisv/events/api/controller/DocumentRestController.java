@@ -2,12 +2,14 @@ package ch.wisv.events.api.controller;
 
 import ch.wisv.events.core.exception.normal.DocumentNotFoundException;
 import ch.wisv.events.core.service.document.DocumentService;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * DocumentRestController class.
@@ -61,11 +63,15 @@ public class DocumentRestController {
      *
      * @return byte[]
      */
-    private byte[] getDocumentBytes(@PathVariable String name) {
+    private byte[] getDocumentBytes(String name) {
+        // Image URLs end in an extension (<uuid>.png), but documents are stored by the bare UUID. Spring no longer
+        // strips the extension from path variables, so remove it here.
+        String fileName = name.replaceFirst("\\.[A-Za-z0-9]+$", "");
+
         try {
-            return documentService.getDocumentByName(name).getFile();
+            return documentService.getDocumentByName(fileName).getFile();
         } catch (DocumentNotFoundException e) {
-            return new byte[0];
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
     }
 }

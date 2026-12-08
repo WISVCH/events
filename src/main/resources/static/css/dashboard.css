@@ -73,3 +73,18 @@ h1, h2, h3 {
     padding-bottom: 1.5rem;
 }
 
+/* Menu button for phones, shown in the top bar (see admin/sidebar.html). */
+.sidebar-toggle {
+    position: fixed;
+    top: 6px;
+    right: 12px;
+    z-index: 1031; /* above the fixed-top navbar */
+}
+
+@media (max-width: 575.98px) {
+    .sidebar.sidebar-open {
+        display: block !important;
+        width: 100%;
+        background-color: #fff;
+    }
+}

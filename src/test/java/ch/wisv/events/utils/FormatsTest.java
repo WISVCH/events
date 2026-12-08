@@ -1,6 +1,8 @@
 package ch.wisv.events.utils;
 
 import static ch.wisv.events.utils.Formats.FMT;
+import ch.wisv.events.core.model.event.Event;
+import ch.wisv.events.core.model.product.Product;
 import static org.junit.Assert.assertEquals;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -42,5 +44,28 @@ public class FormatsTest {
         assertEquals("0%", FMT.percent(-0.01));
         assertEquals("", FMT.percent(null));
         assertEquals("0.5%", FMT.percentAbs(-0.5));
+    }
+
+    @Test
+    public void testProductTitle() {
+        Event event = new Event();
+        event.setTitle("Alumni BBQ");
+        Product product = new Product();
+        product.setTitle("Alumnus Registration");
+
+        assertEquals("Alumnus Registration", FMT.productTitle(product));
+
+        product.setEvent(event);
+        assertEquals("Alumni BBQ - Alumnus Registration", FMT.productTitle(product));
+
+        product.setTitle("Alumni BBQ ticket");
+        assertEquals("Alumni BBQ ticket", FMT.productTitle(product));
+
+        Product child = new Product();
+        child.setTitle("Wait list");
+        child.setParentProduct(product);
+        assertEquals("Alumni BBQ - Wait list", FMT.productTitle(child));
+
+        assertEquals("", FMT.productTitle(null));
     }
 }

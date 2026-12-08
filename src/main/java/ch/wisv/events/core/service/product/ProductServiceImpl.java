@@ -180,10 +180,6 @@ public class ProductServiceImpl implements ProductService {
         model.setReservable(product.isReservable());
         model.setParentProduct(product.getParentProduct());
 
-        if (product.getSold() != 0) {
-            model.setSold(product.getSold());
-        }
-
         this.updateLinkedProducts(product, model.getProducts(), true);
         return productRepository.save(model);
     }
@@ -225,12 +221,18 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public void increaseProductCount(Order order, boolean reservationCount, boolean decrease) {
         order.getOrderProducts().forEach(orderProduct -> {
+            Product product = orderProduct.getProduct();
+            int delta = orderProduct.getAmount().intValue() * (decrease ? -1 : 1);
+
+            // Update the counter atomically in the database, then mirror it on the loaded entity so later
+            // reads in this request see the change. The counter columns are not updatable through saves.
             if (reservationCount) {
-                orderProduct.getProduct().increaseReserved(orderProduct.getAmount().intValue() * (decrease ? -1 : 1));
+                productRepository.increaseReserved(product.getId(), delta);
+                product.increaseReserved(delta);
             } else {
-                orderProduct.getProduct().increaseSold(orderProduct.getAmount().intValue() * (decrease ? -1 : 1));
+                productRepository.increaseSold(product.getId(), delta);
+                product.increaseSold(delta);
             }
-            productRepository.saveAndFlush(orderProduct.getProduct());
         });
     }
 

@@ -309,7 +309,7 @@
                                                         </tr>
                                                         <tr th:each="orderProduct : ${order.getOrderProducts()}">
                                                             <td class="white-header"
-                                                                th:text="${orderProduct.getProduct().getTitle()}"
+                                                                th:text="${#fmt.productTitle(orderProduct.getProduct())}"
                                                                 style="font-family: Arial, sans-serif;color: #5e5e5e;font-size: 16px;text-align: left;border-collapse: collapse;background-color: #f3f3f3;padding: 5px;">
                                                                 T.U.E.S.DAY
                                                             </td>

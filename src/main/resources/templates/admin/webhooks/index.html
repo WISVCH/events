@@ -66,12 +66,14 @@
                                 <a th:href="@{'/administrator/webhooks/edit/' + ${webhook.getKey()}}" class="btn btn-sm btn-info" title="Edit" aria-label="Edit">
                                     <i class="fas fa-fw fa-edit"></i>
                                 </a>
-                                <a th:href="@{'/administrator/webhooks/delete/' + ${webhook.getKey()}}"
-                                   th:data-confirm-delete="|Are you sure you want to delete  ${webhook.getPayloadUrl()} ?|"
-                                   onclick="if (!confirm(this.getAttribute('data-confirm-delete'))) return false"
-                                   class="btn btn-sm btn-danger ml-2" title="Delete" aria-label="Delete">
-                                    <i class="far fa-fw fa-trash-alt"></i>
-                                </a>
+                                <form th:action="@{'/administrator/webhooks/delete/' + ${webhook.getKey()}}" method="post"
+                                      class="d-inline"
+                                      th:data-confirm-delete="|Are you sure you want to delete ${webhook.getPayloadUrl()}?|"
+                                      onsubmit="return confirm(this.getAttribute('data-confirm-delete'))">
+                                    <button type="submit" class="btn btn-sm btn-danger ml-2" title="Delete" aria-label="Delete">
+                                        <i class="far fa-fw fa-trash-alt"></i>
+                                    </button>
+                                </form>
                             </div>
                         </td>
                     </tr>

@@ -85,7 +85,7 @@
                                    th:data-target="'#order-' + ${order.getPublicReference()}" data-toggle="modal"
                                    class="list-group-item list-group-item-action flex-column align-items-start">
                                     <div class="d-flex w-100 justify-content-between">
-                                        <h5 class="mb-1" th:text="${orderProduct.getProduct().getTitle()}"></h5>
+                                        <h5 class="mb-1" th:text="${#fmt.productTitle(orderProduct.getProduct())}"></h5>
                                         <small th:text="'Amount: ' + ${orderProduct.getAmount()}"></small>
                                     </div>
                                     <p class="mb-0" th:if="${orderProduct.getPrice() != 0}"
@@ -130,7 +130,7 @@
                                                     <tbody>
                                                     <tr th:each="orderProduct : ${order.getOrderProducts()}">
                                                         <td scope="row"
-                                                            th:text="${orderProduct.getProduct().getTitle()}"></td>
+                                                            th:text="${#fmt.productTitle(orderProduct.getProduct())}"></td>
                                                         <td th:text="${orderProduct.getAmount()}"></td>
                                                         <td th:text="'€ ' + ${#numbers.formatDecimal(orderProduct.getPrice(), 1, 'POINT', 2, 'COMMA')}"></td>
                                                     </tr>
@@ -179,7 +179,7 @@
                                 <a th:each="orderProduct : ${reservation.getOrderProducts()}"
                                    class="list-group-item list-group-item-action flex-column align-items-start">
                                     <div class="d-flex w-100 justify-content-between">
-                                        <h5 class="mb-1" th:text="${orderProduct.getProduct().getTitle()}"></h5>
+                                        <h5 class="mb-1" th:text="${#fmt.productTitle(orderProduct.getProduct())}"></h5>
                                         <small th:text="'Amount: ' + ${orderProduct.getAmount()}"></small>
                                     </div>
                                     <p class="mb-0" th:if="${orderProduct.getPrice() != 0}"
@@ -208,7 +208,7 @@
                                         </div>
                                         <div class="media-body">
                                             <h5 style="margin-top: 20px; margin-bottom: 22px;"
-                                                th:text="${ticket.getProduct().getTitle()}">Media
+                                                th:text="${#fmt.productTitle(ticket.getProduct())}">Media
                                                 heading</h5>
                                         </div>
                                     </div>
@@ -219,7 +219,7 @@
                                             <div class="modal-content">
                                                 <div class="modal-header">
                                                     <h5 class="modal-title"
-                                                        th:text="${ticket.getProduct().getTitle()}"></h5>
+                                                        th:text="${#fmt.productTitle(ticket.getProduct())}"></h5>
                                                     <button type="button" class="close" data-dismiss="modal"
                                                             aria-label="Close">
                                                         <span aria-hidden="true">&times;</span>
@@ -279,7 +279,7 @@
                                         </div>
                                         <div class="media-body">
                                             <h5 style="margin-top: 20px; margin-bottom: 22px;"
-                                                th:text="${ticket.getProduct().getTitle()}">Media
+                                                th:text="${#fmt.productTitle(ticket.getProduct())}">Media
                                                 heading</h5>
                                         </div>
                                     </div>

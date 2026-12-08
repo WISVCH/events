@@ -47,23 +47,15 @@
                     <div class="card mb-4">
                         <h6 class="card-header">Total events</h6>
                         <div class="card-body text-primary">
-                            <h4 class="card-title">
-                                [[${totalEvents}]]
-                            </h4>
-                            <div class="progress mb-2">
-                                <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"
-                                     th:style="'width: ' + ${increaseEvents} + '%'">
-                                </div>
-                            </div>
-                            <span class="text-dark">
-                                <small>
-                                    <span th:class="((${increaseEvents} > 0) ? 'text-success' : 'text-danger')">
-                                        <i th:class="'fa fa-arrow-' + ((${increaseEvents} > 0) ? 'up' : 'down')"></i>
-                                        <strong>[[${#fmt.percentAbs(increaseEvents)}]]</strong>
-                                    </span>
-                                    [[${increaseEvents} > 0 ? 'more' : 'less']] than this month last year
-                                </small>
-                            </span>
+                            <h4 class="card-title">[[${totalEvents}]]</h4>
+                            <small class="text-dark" th:if="${increaseEvents != null}">
+                                <span th:class="${increaseEvents >= 0} ? 'text-success' : 'text-danger'">
+                                    <i th:class="'fa fa-arrow-' + (${increaseEvents >= 0} ? 'up' : 'down')"></i>
+                                    <strong>[[${#fmt.percentAbs(increaseEvents)}]]</strong>
+                                </span>
+                                [[${increaseEvents >= 0} ? 'more' : 'fewer']] events in the past month than in the same month last year
+                            </small>
+                            <small class="text-muted" th:if="${increaseEvents == null}">No events in the same month last year to compare with</small>
                         </div>
                     </div>
                 </div>
@@ -71,23 +63,15 @@
                     <div class="card mb-4">
                         <h6 class="card-header">Total number of customers</h6>
                         <div class="card-body text-primary">
-                            <h4 class="card-title">
-                                [[${totalCustomers}]]
-                            </h4>
-                            <div class="progress mb-2">
-                                <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"
-                                     th:style="'width: ' + ${increaseCustomers} + '%'">
-                                </div>
-                            </div>
-                            <span class="text-dark">
-                                <small>
-                                    <span th:class="((${increaseCustomers} > 0) ? 'text-success' : 'text-danger')">
-                                        <i th:class="'fa fa-arrow-' + ((${increaseCustomers} > 0) ? 'up' : 'down')"></i>
-                                        <strong>[[${#fmt.percentAbs(increaseCustomers)}]]</strong>
-                                    </span>
-                                    [[${increaseCustomers} > 0 ? 'more' : 'less']] than last month
-                                </small>
-                            </span>
+                            <h4 class="card-title">[[${totalCustomers}]]</h4>
+                            <small class="text-dark" th:if="${increaseCustomers != null}">
+                                <span th:class="${increaseCustomers >= 0} ? 'text-success' : 'text-danger'">
+                                    <i th:class="'fa fa-arrow-' + (${increaseCustomers >= 0} ? 'up' : 'down')"></i>
+                                    <strong>[[${#fmt.percentAbs(increaseCustomers)}]]</strong>
+                                </span>
+                                [[${increaseCustomers >= 0} ? 'more' : 'fewer']] than a month ago
+                            </small>
+                            <small class="text-muted" th:if="${increaseCustomers == null}">No customers a month ago to compare with</small>
                         </div>
                     </div>
                 </div>
@@ -95,23 +79,24 @@
                     <div class="card mb-4">
                         <h6 class="card-header">Average attendance rate past month</h6>
                         <div class="card-body text-primary">
-                            <h4 class="card-title">
-                                [[${#fmt.percent(averageAttendanceRate)}]]
-                            </h4>
-                            <div class="progress mb-2">
-                                <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"
-                                     th:style="'width: ' + ${averageAttendanceRate} + '%'">
+                            <th:block th:if="${averageAttendanceRate != null}">
+                                <h4 class="card-title">[[${#fmt.percent(averageAttendanceRate)}]]</h4>
+                                <div class="progress mb-2">
+                                    <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                                         th:aria-valuenow="${averageAttendanceRate}"
+                                         th:style="'width: ' + ${averageAttendanceRate} + '%'">
+                                    </div>
                                 </div>
-                            </div>
-                            <span class="text-dark">
-                                <small>
-                                    <span th:class="((${changeAttendanceRate} > 0) ? 'text-success' : 'text-danger')">
-                                        <i th:class="'fa fa-arrow-' + ((${changeAttendanceRate} > 0) ? 'up' : 'down')"></i>
-                                        <strong>[[${#fmt.percentAbs(changeAttendanceRate)}]]</strong>
-                                    </span>
-                                    [[${changeAttendanceRate} > 0 ? 'more' : 'less']] than previous board in the same month
-                                </small>
-                            </span>
+                            </th:block>
+                            <h4 class="card-title text-muted" th:if="${averageAttendanceRate == null}">&ndash;</h4>
+                            <small class="text-dark" th:if="${changeAttendanceRate != null}">
+                                <span th:class="${changeAttendanceRate >= 0} ? 'text-success' : 'text-danger'">
+                                    <i th:class="'fa fa-arrow-' + (${changeAttendanceRate >= 0} ? 'up' : 'down')"></i>
+                                    <strong>[[${#numbers.formatDecimal(changeAttendanceRate < 0 ? -changeAttendanceRate : changeAttendanceRate, 1, 1, 'POINT')}]] points</strong>
+                                </span>
+                                [[${changeAttendanceRate >= 0} ? 'higher' : 'lower']] than in the same month last year
+                            </small>
+                            <small class="text-muted" th:if="${averageAttendanceRate == null}">No scanned tickets in the past month</small>
                         </div>
                     </div>
                 </div>
