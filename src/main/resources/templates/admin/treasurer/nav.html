@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head></head>
+<body>
+<!--/* Tabs between the treasurer's exports, shown at the top of each of them.
+       active is one of: exact, sales, overview. */-->
+<th:block th:fragment="nav(active)">
+    <ul class="nav nav-tabs mb-4">
+        <li class="nav-item">
+            <a class="nav-link" th:href="@{/administrator/treasurer}">
+                <i class="fas fa-arrow-left fa-fw" aria-hidden="true"></i> Treasurer
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${active == 'exact'} ? 'active'" th:href="@{/administrator/exact}">Exact export</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${active == 'sales'} ? 'active'" th:href="@{/administrator/salesexport/}">Sales export</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${active == 'overview'} ? 'active'" th:href="@{/administrator/treasurer/overview}">Monthly overview</a>
+        </li>
+    </ul>
+</th:block>
+</body>
+</html>

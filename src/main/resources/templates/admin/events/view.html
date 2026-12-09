@@ -171,6 +171,18 @@
                                     </label>
                                 </div>
                                 <div class="form-group col-12">
+                                    <label>Reminder mail
+                                        <input type="text" class="form-control-plaintext" id="reminderMail"
+                                               th:value="${event.getReminderHoursBefore() == null || event.getReminderHoursBefore() <= 0}
+                                                         ? 'No reminder'
+                                                         : ${event.getReminderHoursBefore()} + ' hours before the start'"
+                                               readonly>
+                                    </label>
+                                    <small class="form-text text-muted" th:if="${event.getReminderSentAt() != null}">
+                                        Sent on <span th:text="${#fmt.timestamp(event.getReminderSentAt())}"></span>.
+                                    </small>
+                                </div>
+                                <div class="form-group col-12">
                                     <label class="mb-2">Categories</label>
                                     <div class="custom-control custom-checkbox" th:each="category : ${T(ch.wisv.events.core.model.event.EventCategory).values()}">
                                         <input type="checkbox" class="custom-control-input" disabled th:id="'categoryCheck' + ${category.getDisplayName()}" th:checked="${event.getCategories().contains(category)}">

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Icons -->
+    <link rel="apple-touch-icon" sizes="180x180" th:href="@{/icons/apple-touch-icon.png}">
+    <link rel="icon" type="image/png" sizes="32x32" th:href="@{/icons/favicon-32x32.png}">
+    <link rel="icon" type="image/png" sizes="16x16" th:href="@{/icons/favicon-16x16.png}">
+    <link rel="manifest" th:href="@{/icons/site.webmanifest}">
+    <link rel="mask-icon" th:href="@{/icons/safari-pinned-tab.svg}" color="#1e274a">
+    <link rel="shortcut icon" th:href="@{/icons/favicon.ico}">
+    <meta name="msapplication-TileColor" content="#2b5797">
+    <meta name="msapplication-config" th:content="@{/icons/browserconfig.xml}">
+    <meta name="theme-color" content="#ffffff">
+
+    <title>CH Events - Dashboard > Exact Export</title>
+
+    <link th:href="@{/webjars/wisvch-bootstrap-theme/dist/css/bootstrap.min.css}" rel="stylesheet">
+    <link rel="stylesheet" href="https://use.typekit.net/uet5duo.css" integrity="sha384-Bg9blBrAm2v7bP2AhXtjHdM8p8EeT4YJLHwfJ/1O257DAiLyqhVtYdCB3dzdZsmb" crossorigin="anonymous">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+    <link th:href="@{/css/dashboard.css}" rel="stylesheet">
+    <link th:href="@{/css/wisvch-dashboard.css}" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/webjars/font-awesome/css/all.min.css}">
+    <style>
+        /* Product names stay readable: the theme sets buttons in capitals. White with the theme's navy, and
+           filled navy on hover; the theme's own hover (pale background, grey text) needs !important to override. */
+        .suggestion {
+            text-transform: none; letter-spacing: normal; font-size: .8rem; font-weight: normal;
+            color: #1E274A; background-color: #fff; border: 1px solid #1E274A;
+        }
+        .suggestion:hover, .suggestion:focus {
+            color: #fff; background: #1E274A !important; border-color: #1E274A;
+        }
+    </style>
+</head>
+
+<body>
+<nav th:replace="~{fragments/header :: header}"></nav>
+
+<div class="container-fluid">
+    <div class="row">
+        <nav th:replace="~{admin/sidebar :: sidebar}"></nav>
+
+        <main class="col-sm-9 ml-sm-auto col-md-10 p-5" role="main">
+            <div th:replace="~{admin/treasurer/nav :: nav('exact')}"></div>
+            <h1>Exact Export
+                <a class="badge badge-primary" th:href="@{/administrator/exact/settings}">
+                    <i class="fas fa-cog" aria-hidden="true"></i> Settings
+                </a>
+            </h1>
+            <p class="text-muted">
+                The monthly sales booking (verkoopboeking) for the Exact import, per payment system. Products whose GL
+                account or Btw-code is not known yet are listed with suggestions; what you save is remembered for the
+                next months.
+            </p>
+
+            <div th:replace="~{fragments/messages :: messages}"></div>
+
+            <!--/*@thymesVar id="request" type="ch.wisv.events.core.service.exact.ExactBookingRequest"*/-->
+            <div th:if="${!settingsReady}" class="alert alert-info" role="alert">
+                The export is not set up yet.
+                <a th:href="@{/administrator/exact/settings}" class="alert-link">Import the old script's config.json or fill in the settings</a>
+                first.
+            </div>
+
+            <!-- Empty fields are not sent, so the address of the booking stays short. -->
+            <form th:action="@{/administrator/exact/preview}" th:object="${request}" method="get" class="card mb-4"
+                  onsubmit="this.querySelectorAll('input').forEach(i => { if (i.value === '') i.disabled = true; })">
+                <h6 class="card-header">Month</h6>
+                <div class="card-body">
+                    <div class="form-row">
+                        <div class="form-group col-md-2">
+                            <label for="year">Year</label>
+                            <input type="number" class="form-control" th:field="*{year}" required>
+                        </div>
+                        <div class="form-group col-md-2">
+                            <label for="month">Month</label>
+                            <input type="number" class="form-control" th:field="*{month}" min="1" max="12" required>
+                        </div>
+                        <div class="form-group col-md-2">
+                            <label for="system">Payment system</label>
+                            <select class="form-control" th:field="*{system}">
+                                <option th:each="system : ${systems}" th:value="${system}" th:text="${system.getLabel()}"></option>
+                            </select>
+                        </div>
+                        <div class="form-group col-md-2 mollie-only">
+                            <label for="receivedAmount">Received amount</label>
+                            <input type="text" inputmode="decimal" class="form-control" th:field="*{receivedAmount}" placeholder="Mollie only">
+                            <small class="form-text text-muted">Total Mollie paid out this month.</small>
+                        </div>
+                        <div class="form-group col-md-2 mollie-only">
+                            <label for="topUpAmount">Top up amount</label>
+                            <input type="text" inputmode="decimal" class="form-control" th:field="*{topUpAmount}" placeholder="Mollie only">
+                        </div>
+                        <div class="form-group col-md-2 mollie-only">
+                            <label for="topUpCount">Top up count</label>
+                            <input type="number" class="form-control" th:field="*{topUpCount}" placeholder="optional">
+                        </div>
+                    </div>
+                    <details th:open="${request.getFinancialYear() != null || request.getPeriod() != null
+                                     || !#strings.isEmpty(request.getInvoiceDate()) || !#strings.isEmpty(request.getDescription())}">
+                        <summary class="mb-2">Correct boekjaar, periode, factuurdatum or kopregel</summary>
+                        <p class="text-muted small">Leave empty to use what follows from the month.</p>
+                        <div class="form-row">
+                            <div class="form-group col-md-2">
+                                <label for="financialYear">Boekjaar</label>
+                                <input type="number" class="form-control" th:field="*{financialYear}"
+                                       th:placeholder="${booking != null ? booking.header().financialYear() : ''}">
+                            </div>
+                            <div class="form-group col-md-2">
+                                <label for="period">Periode</label>
+                                <input type="number" class="form-control" th:field="*{period}"
+                                       th:placeholder="${booking != null ? booking.header().period() : ''}">
+                            </div>
+                            <div class="form-group col-md-3">
+                                <label for="invoiceDate">Factuurdatum</label>
+                                <input type="text" class="form-control" th:field="*{invoiceDate}"
+                                       th:placeholder="${booking != null ? booking.header().invoiceDate() : 'dd/mm/yyyy'}">
+                            </div>
+                            <div class="form-group col-md-5">
+                                <label for="description">Kopregel</label>
+                                <input type="text" class="form-control" th:field="*{description}"
+                                       th:placeholder="${booking != null ? booking.header().description() : ''}">
+                            </div>
+                        </div>
+                    </details>
+                    <button type="submit" class="btn btn-primary">Show booking</button>
+                </div>
+            </form>
+
+            <th:block th:if="${booking != null}">
+                <!--/*@thymesVar id="booking" type="ch.wisv.events.core.service.exact.ExactBooking"*/-->
+                <div th:unless="${booking.problems().isEmpty()}" class="alert alert-danger" role="alert">
+                    <strong>Before the file can be made:</strong>
+                    <ul class="mb-0">
+                        <li th:each="problem : ${booking.problems()}" th:text="${problem}"></li>
+                    </ul>
+                    <a th:href="@{/administrator/exact/settings}" class="alert-link">Go to the settings</a>
+                </div>
+                <div th:unless="${booking.warnings().isEmpty()}" class="alert alert-warning" role="alert">
+                    <strong>Check:</strong>
+                    <ul class="mb-0">
+                        <li th:each="warning : ${booking.warnings()}" th:text="${warning}"></li>
+                    </ul>
+                </div>
+
+                <form th:if="${!booking.missing().isEmpty() || !booking.missingCommittees().isEmpty()}"
+                      th:action="@{/administrator/exact/choices}" method="post" class="card mb-4 border-danger">
+                    <h6 class="card-header">
+                        Missing GL accounts and Btw-codes
+                        <span class="badge badge-danger" th:text="${booking.missingCommittees().size() + booking.missing().size()}"></span>
+                    </h6>
+                    <div class="card-body">
+                        <p class="text-muted small">
+                            The best suggestion is filled in; click another one to use it instead. Nothing is saved
+                            until you press Save.
+                        </p>
+                        <input type="hidden" name="year" th:value="${request.getYear()}">
+                        <input type="hidden" name="month" th:value="${request.getMonth()}">
+                        <input type="hidden" name="system" th:value="${request.getSystem()}">
+                        <input th:if="${request.getReceivedAmount() != null}" type="hidden" name="receivedAmount" th:value="${request.getReceivedAmount().toPlainString()}">
+                        <input th:if="${request.getTopUpAmount() != null}" type="hidden" name="topUpAmount" th:value="${request.getTopUpAmount().toPlainString()}">
+                        <input th:if="${request.getTopUpCount() != null}" type="hidden" name="topUpCount" th:value="${request.getTopUpCount()}">
+                        <input th:if="${request.getFinancialYear() != null}" type="hidden" name="financialYear" th:value="${request.getFinancialYear()}">
+                        <input th:if="${request.getPeriod() != null}" type="hidden" name="period" th:value="${request.getPeriod()}">
+                        <input th:unless="${#strings.isEmpty(request.getInvoiceDate())}" type="hidden" name="invoiceDate" th:value="${request.getInvoiceDate()}">
+                        <input th:unless="${#strings.isEmpty(request.getDescription())}" type="hidden" name="description" th:value="${request.getDescription()}">
+
+                        <div th:unless="${booking.missingCommittees().isEmpty()}" class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                <tr>
+                                    <th>Committee without GL account</th>
+                                    <th style="min-width: 16rem">GL account for all its products</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <!--/*@thymesVar id="committee" type="ch.wisv.events.core.service.exact.ExactMissingCommittee"*/-->
+                                <tr th:each="committee, stat : ${booking.missingCommittees()}">
+                                    <td>
+                                        <input type="hidden" th:name="|committees[${stat.index}].committee|" th:value="${committee.committee()}">
+                                        <strong th:text="${committee.committeeName()}"></strong>
+                                        <div class="small text-muted" th:text="${#strings.listJoin(committee.productTitles(), ', ')}"></div>
+                                    </td>
+                                    <td>
+                                        <input type="number" class="form-control form-control-sm"
+                                               th:id="|committee-gl-${stat.index}|" th:name="|committees[${stat.index}].glAccount|"
+                                               th:value="${committee.suggestedGlAccount()}">
+                                        <div class="custom-control custom-checkbox mt-1">
+                                            <input type="checkbox" class="custom-control-input" th:id="|committee-per-product-${stat.index}|"
+                                                   th:name="|committees[${stat.index}].perProduct|" value="true"
+                                                   th:data-target="|committee-gl-${stat.index}|"
+                                                   onchange="const gl = document.getElementById(this.dataset.target); gl.disabled = this.checked">
+                                            <label class="custom-control-label small" th:for="|committee-per-product-${stat.index}|">
+                                                Each product has its own account (asked per product after saving)
+                                            </label>
+                                        </div>
+                                        <div class="mt-1">
+                                            <button th:each="suggestion : ${committee.glSuggestions()}" type="button"
+                                                    class="btn btn-sm text-left text-wrap mr-1 mb-1 suggestion"
+                                                    th:data-target="|committee-gl-${stat.index}|" th:data-value="${suggestion.value()}"
+                                                    onclick="document.getElementById(this.dataset.target).value = this.dataset.value"
+                                                    th:text="|${suggestion.value()} ← ${suggestion.source()}|"></button>
+                                            <span th:if="${committee.glSuggestions().isEmpty()}" class="small text-muted">No suggestions</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div th:unless="${booking.missing().isEmpty()}" class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th style="min-width: 16rem">GL account</th>
+                                    <th style="min-width: 14rem">Btw-code</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <!--/*@thymesVar id="missing" type="ch.wisv.events.core.service.exact.ExactMissingMapping"*/-->
+                                <tr th:each="missing, stat : ${booking.missing()}">
+                                    <td>
+                                        <input type="hidden" th:name="|choices[${stat.index}].committee|" th:value="${missing.committee()}">
+                                        <input type="hidden" th:name="|choices[${stat.index}].productTitle|" th:value="${missing.productTitle()}">
+                                        <strong th:text="${missing.productTitle()}"></strong>
+                                        <span class="badge badge-light" th:text="${missing.committeeName()}"></span>
+                                        <div class="small text-muted" th:text="${#strings.listJoin(missing.eventTitles(), ', ')}"></div>
+                                    </td>
+                                    <td>
+                                        <th:block th:if="${missing.needsGlAccount()}">
+                                            <input type="number" class="form-control form-control-sm"
+                                                   th:id="|gl-${stat.index}|" th:name="|choices[${stat.index}].glAccount|"
+                                                   th:value="${missing.suggestedGlAccount()}">
+                                            <div class="mt-1">
+                                                <button th:each="suggestion : ${missing.glSuggestions()}" type="button"
+                                                        class="btn btn-sm text-left text-wrap mr-1 mb-1 suggestion"
+                                                        th:data-target="|gl-${stat.index}|" th:data-value="${suggestion.value()}"
+                                                        onclick="document.getElementById(this.dataset.target).value = this.dataset.value"
+                                                        th:text="|${suggestion.value()} ← ${suggestion.source()}|"></button>
+                                                <span th:if="${missing.glSuggestions().isEmpty()}" class="small text-muted">No suggestions</span>
+                                            </div>
+                                        </th:block>
+                                        <span th:unless="${missing.needsGlAccount()}" class="text-muted small">committee account</span>
+                                    </td>
+                                    <td>
+                                        <th:block th:if="${missing.needsVatCode()}">
+                                            <select class="form-control form-control-sm" th:id="|vat-${stat.index}|"
+                                                    th:name="|choices[${stat.index}].vatCode|">
+                                                <option value="" th:selected="${missing.suggestedVatCode() == null}">Choose…</option>
+                                                <option th:each="code : ${vatCodes}" th:value="${code.getCode()}"
+                                                        th:text="${code.getLabel()}"
+                                                        th:selected="${code == missing.suggestedVatCode()}"></option>
+                                            </select>
+                                            <div class="mt-1">
+                                                <button th:each="suggestion : ${missing.vatSuggestions()}" type="button"
+                                                        class="btn btn-sm text-left text-wrap mr-1 mb-1 suggestion"
+                                                        th:data-target="|vat-${stat.index}|" th:data-value="${suggestion.value().getCode()}"
+                                                        onclick="document.getElementById(this.dataset.target).value = this.dataset.value"
+                                                        th:text="|${suggestion.value().getCode()} ← ${suggestion.source()}|"></button>
+                                                <span th:if="${missing.vatSuggestions().isEmpty()}" class="small text-muted">No suggestions</span>
+                                            </div>
+                                        </th:block>
+                                        <span th:unless="${missing.needsVatCode()}" class="text-muted">known</span>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Save</button>
+                    </div>
+                </form>
+
+                <div class="card mb-4">
+                    <h6 class="card-header d-flex justify-content-between align-items-center">
+                        <span>
+                            Booking
+                            <span class="text-muted font-weight-normal"
+                                  th:text="|boekjaar ${booking.header().financialYear()}, periode ${booking.header().period()}, ${booking.header().invoiceDate()}, ${booking.header().description()}, relatiecode ${booking.header().relationCode() ?: '–'}|"></span>
+                        </span>
+                        <a th:if="${booking.complete()}" class="btn btn-success btn-sm" th:href="@{${downloadUrl}}">
+                            <i class="fas fa-download" aria-hidden="true"></i> <span th:text="${fileName}"></span>
+                        </a>
+                        <button th:unless="${booking.complete()}" type="button" class="btn btn-secondary btn-sm" disabled
+                                title="Fill in what is missing first">
+                            <i class="fas fa-download" aria-hidden="true"></i> Download
+                        </button>
+                    </h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-striped mb-0">
+                            <thead class="thead-dark bg-primary">
+                            <tr>
+                                <th>Grootboekrekening</th>
+                                <th>Omschrijving</th>
+                                <th>Btw-code</th>
+                                <th class="text-right">Bedrag</th>
+                                <th class="text-right">Aantal</th>
+                                <th>Committee</th>
+                                <th>Event</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <!--/*@thymesVar id="line" type="ch.wisv.events.core.service.exact.ExactBookingLine"*/-->
+                            <tr th:each="line : ${booking.lines()}" th:classappend="${line.complete()} ? '' : 'table-danger'">
+                                <td th:text="${line.glAccount() ?: 'missing'}"></td>
+                                <td th:text="${line.description()}"></td>
+                                <td th:text="${line.vatCode() != null ? line.vatCode().getCode() : 'missing'}"></td>
+                                <td class="text-right" th:text="${#numbers.formatDecimal(line.amount(), 1, 'NONE', 2, 'POINT')}"></td>
+                                <td class="text-right" th:text="${line.count()}"></td>
+                                <td th:text="${line.committeeName()}"></td>
+                                <td th:text="${line.eventTitle()}"></td>
+                            </tr>
+                            <tr th:if="${booking.lines().isEmpty()}">
+                                <td colspan="7" class="text-muted">Nothing was sold through this payment system in this month.</td>
+                            </tr>
+                            </tbody>
+                            <tfoot>
+                            <tr>
+                                <th colspan="3">Total</th>
+                                <th class="text-right" th:text="${#numbers.formatDecimal(booking.total(), 1, 'NONE', 2, 'POINT')}"></th>
+                                <th colspan="3"></th>
+                            </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </th:block>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/webjars/jquery/dist/jquery.slim.min.js}"></script>
+<script th:src="@{/webjars/popper.js/dist/umd/popper.min.js}"></script>
+<script th:src="@{/webjars/bootstrap/dist/js/bootstrap.min.js}"></script>
+<script>
+    // Received amount and top up only apply to Mollie, so hide them for the other payment systems.
+    (function () {
+        const system = document.getElementById('system');
+        if (!system) return;
+        const update = () => document.querySelectorAll('.mollie-only').forEach(field => {
+            field.hidden = system.value !== 'MOLLIE';
+            field.querySelectorAll('input').forEach(input => input.disabled = field.hidden);
+        });
+        system.addEventListener('change', update);
+        update();
+    })();
+</script>
+</body>
+</html>

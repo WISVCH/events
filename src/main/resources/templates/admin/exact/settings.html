@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Icons -->
+    <link rel="apple-touch-icon" sizes="180x180" th:href="@{/icons/apple-touch-icon.png}">
+    <link rel="icon" type="image/png" sizes="32x32" th:href="@{/icons/favicon-32x32.png}">
+    <link rel="icon" type="image/png" sizes="16x16" th:href="@{/icons/favicon-16x16.png}">
+    <link rel="manifest" th:href="@{/icons/site.webmanifest}">
+    <link rel="mask-icon" th:href="@{/icons/safari-pinned-tab.svg}" color="#1e274a">
+    <link rel="shortcut icon" th:href="@{/icons/favicon.ico}">
+    <meta name="msapplication-TileColor" content="#2b5797">
+    <meta name="msapplication-config" th:content="@{/icons/browserconfig.xml}">
+    <meta name="theme-color" content="#ffffff">
+
+    <title>CH Events - Dashboard > Exact Export Settings</title>
+
+    <link th:href="@{/webjars/wisvch-bootstrap-theme/dist/css/bootstrap.min.css}" rel="stylesheet">
+    <link rel="stylesheet" href="https://use.typekit.net/uet5duo.css" integrity="sha384-Bg9blBrAm2v7bP2AhXtjHdM8p8EeT4YJLHwfJ/1O257DAiLyqhVtYdCB3dzdZsmb" crossorigin="anonymous">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+    <link th:href="@{/css/dashboard.css}" rel="stylesheet">
+    <link th:href="@{/css/wisvch-dashboard.css}" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/webjars/font-awesome/css/all.min.css}">
+</head>
+
+<body>
+<nav th:replace="~{fragments/header :: header}"></nav>
+
+<div class="container-fluid">
+    <div class="row">
+        <nav th:replace="~{admin/sidebar :: sidebar}"></nav>
+
+        <main class="col-sm-9 ml-sm-auto col-md-10 p-5" role="main">
+            <div th:replace="~{admin/treasurer/nav :: nav('exact')}"></div>
+            <h1>Exact Export Settings
+                <a class="badge badge-primary" th:href="@{/administrator/exact}">
+                    <i class="fas fa-arrow-left" aria-hidden="true"></i> Export
+                </a>
+            </h1>
+            <p class="text-muted">
+                Account numbers and codes used for the Exact booking. They are stored only in the database.
+            </p>
+            <nav class="nav mb-3">
+                <a class="nav-link pl-0" href="#import">Import</a>
+                <a class="nav-link" href="#general">General</a>
+                <a class="nav-link" href="#committees">Committee GL accounts</a>
+                <a class="nav-link" href="#memberships">Membership types</a>
+                <a class="nav-link" href="#products">Products</a>
+            </nav>
+
+            <div th:replace="~{fragments/messages :: messages}"></div>
+
+            <form id="import" th:action="@{/administrator/exact/settings/import}" method="post" enctype="multipart/form-data" class="card mb-4">
+                <h6 class="card-header">Import from the old script</h6>
+                <div class="card-body">
+                    <p class="small text-muted">
+                        Upload the <code>config.json</code> of the Python script (events_to_exact.py). Values in the
+                        file overwrite the ones here; everything else stays.
+                    </p>
+                    <div class="form-row align-items-end">
+                        <div class="col-md-6">
+                            <input type="file" class="form-control-file" name="file" accept=".json,application/json" required>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-secondary">Import</button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <!--/*@thymesVar id="settings" type="ch.wisv.events.core.model.exact.ExactSettings"*/-->
+            <form id="general" th:action="@{/administrator/exact/settings/general}" th:object="${settings}" method="post" class="card mb-4">
+                <h6 class="card-header">General</h6>
+                <div class="card-body">
+                    <div class="form-row">
+                        <div class="form-group col-md-3">
+                            <label for="mollieRelationCode">Relatiecode Mollie</label>
+                            <input type="number" class="form-control" th:field="*{mollieRelationCode}">
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label for="chpayRelationCode">Relatiecode CH Pay</label>
+                            <input type="number" class="form-control" th:field="*{chpayRelationCode}">
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label for="transactionCostsAccount">GL account transaction costs</label>
+                            <input type="number" class="form-control" th:field="*{transactionCostsAccount}">
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label for="topUpAccount">GL account top up</label>
+                            <input type="number" class="form-control" th:field="*{topUpAccount}">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col-md-3">
+                            <label for="financialYearStartMonth">Boekjaar starts in month</label>
+                            <input type="number" class="form-control" th:field="*{financialYearStartMonth}" min="1" max="12" required>
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label for="paymentConditionCode">Code betalingsconditie</label>
+                            <input type="text" class="form-control" th:field="*{paymentConditionCode}">
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label for="membershipCurrentYearFee">Membership current-year fee</label>
+                            <input type="number" step="0.01" class="form-control" th:field="*{membershipCurrentYearFee}" required>
+                            <small class="form-text text-muted">Per member; the rest goes to the reserve.</small>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+
+            <form id="committees" th:action="@{/administrator/exact/settings/committees}" th:object="${committees}" method="post" class="card mb-4">
+                <h6 class="card-header">Committee GL accounts</h6>
+                <div class="card-body">
+                    <p class="small text-muted">
+                        All products of a committee are booked to its account, unless a product has its own account
+                        below. Tick "per product" for committees (like the board) whose products each have their own
+                        account.
+                    </p>
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                            <tr>
+                                <th>Committee</th>
+                                <th>GL account</th>
+                                <th>Per product</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="row, stat : *{rows}">
+                                <td>
+                                    <input type="hidden" th:field="*{rows[__${stat.index}__].committee}">
+                                    <span th:text="${committeeNames.getOrDefault(row.getCommittee(), row.getCommittee())}"></span>
+                                </td>
+                                <td><input type="number" class="form-control form-control-sm" th:field="*{rows[__${stat.index}__].glAccount}"></td>
+                                <td>
+                                    <div class="custom-control custom-checkbox">
+                                        <input type="checkbox" class="custom-control-input" th:id="|perProduct-${stat.index}|"
+                                               th:name="|rows[${stat.index}].perProduct|" value="true" th:checked="${row.isPerProduct()}">
+                                        <label class="custom-control-label" th:for="|perProduct-${stat.index}|">
+                                            <span class="sr-only">Per product</span>
+                                        </label>
+                                    </div>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+
+            <form id="memberships" th:action="@{/administrator/exact/settings/memberships}" th:object="${memberships}" method="post" class="card mb-4">
+                <h6 class="card-header">Membership types</h6>
+                <div class="card-body">
+                    <p class="small text-muted">
+                        Board products whose title starts with "Membership" are split: the current-year fee per member
+                        is booked to the current-year account, the rest to the reserve account. The type is found by
+                        looking for its label in the title. Without reserve account the whole amount is one line. Use
+                        the empty row to add a type.
+                    </p>
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                            <tr>
+                                <th>Label</th>
+                                <th>Current-year account</th>
+                                <th>Reserve account</th>
+                                <th>Delete</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="row, stat : *{rows}">
+                                <td>
+                                    <input th:if="${row.getLabel() != null}" type="hidden" th:field="*{rows[__${stat.index}__].label}">
+                                    <span th:if="${row.getLabel() != null}" th:text="${row.getLabel()}"></span>
+                                    <input th:if="${row.getLabel() == null}" type="text" class="form-control form-control-sm"
+                                           th:field="*{rows[__${stat.index}__].label}" placeholder="New type, e.g. PhD">
+                                </td>
+                                <td><input type="number" class="form-control form-control-sm" th:field="*{rows[__${stat.index}__].currentYearAccount}"></td>
+                                <td><input type="number" class="form-control form-control-sm" th:field="*{rows[__${stat.index}__].reserveAccount}"></td>
+                                <td>
+                                    <input th:if="${row.getLabel() != null}" type="checkbox" th:field="*{rows[__${stat.index}__].delete}">
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+
+            <form id="products" th:action="@{/administrator/exact/settings/mappings}" th:object="${mappings}" method="post" class="card mb-4">
+                <h6 class="card-header">
+                    Products
+                    <span class="badge badge-light" th:text="${mappings.getRows().size()}"></span>
+                </h6>
+                <div class="card-body">
+                    <p class="small text-muted">
+                        GL accounts and Btw-codes per committee and product title, filled in on the export page. An
+                        empty GL account means the committee account.
+                    </p>
+                    <input type="search" class="form-control form-control-sm mb-2" placeholder="Filter"
+                           oninput="const q = this.value.toLowerCase(); document.querySelectorAll('#mappingTable tbody tr').forEach(r => r.hidden = !r.textContent.toLowerCase().includes(q) &amp;&amp; !(r.querySelector('input[type=number]')?.value || '').includes(q))">
+                    <div class="table-responsive">
+                        <table id="mappingTable" class="table table-sm">
+                            <thead>
+                            <tr>
+                                <th>Committee</th>
+                                <th>Product</th>
+                                <th>GL account</th>
+                                <th>Btw-code</th>
+                                <th>Delete</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="row, stat : *{rows}">
+                                <td>
+                                    <input type="hidden" th:field="*{rows[__${stat.index}__].committee}">
+                                    <span th:text="${committeeNames.getOrDefault(row.getCommittee(), row.getCommittee())}"></span>
+                                </td>
+                                <td>
+                                    <input type="hidden" th:field="*{rows[__${stat.index}__].productTitle}">
+                                    <span th:text="${row.getProductTitle()}"></span>
+                                </td>
+                                <td><input type="number" class="form-control form-control-sm" th:field="*{rows[__${stat.index}__].glAccount}"></td>
+                                <td>
+                                    <select class="form-control form-control-sm" th:field="*{rows[__${stat.index}__].vatCode}">
+                                        <option value="">–</option>
+                                        <option th:each="code : ${vatCodes}" th:value="${code.name()}" th:text="${code.getLabel()}"></option>
+                                    </select>
+                                </td>
+                                <td><input type="checkbox" th:field="*{rows[__${stat.index}__].delete}"></td>
+                            </tr>
+                            <tr th:if="${mappings.getRows().isEmpty()}">
+                                <td colspan="5" class="text-muted">Nothing saved yet.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/webjars/jquery/dist/jquery.slim.min.js}"></script>
+<script th:src="@{/webjars/popper.js/dist/umd/popper.min.js}"></script>
+<script th:src="@{/webjars/bootstrap/dist/js/bootstrap.min.js}"></script>
+</body>
+</html>

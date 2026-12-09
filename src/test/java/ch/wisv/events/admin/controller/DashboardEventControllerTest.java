@@ -314,6 +314,31 @@ public class DashboardEventControllerTest extends ControllerTest {
     }
 
     @Test
+    public void testViewShowsReminderSetting() throws Exception {
+        Event event = this.createEvent();
+        event.setReminderHoursBefore(48);
+        event.setReminderSentAt(LocalDateTime.of(2026, 12, 1, 10, 0));
+        eventRepository.saveAndFlush(event);
+
+        mockMvc.perform(get("/administrator/events/view/" + event.getKey()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("48 hours before the start")))
+                .andExpect(content().string(containsString("Sent on")));
+    }
+
+    @Test
+    public void testViewShowsNoReminder() throws Exception {
+        Event event = this.createEvent();
+        event.setReminderHoursBefore(null);
+        eventRepository.saveAndFlush(event);
+
+        mockMvc.perform(get("/administrator/events/view/" + event.getKey()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("No reminder")))
+                .andExpect(content().string(not(containsString("Sent on"))));
+    }
+
+    @Test
     public void testViewNotFound() throws Exception {
         mockMvc.perform(get("/administrator/events/view/not-found"))
                 .andExpect(status().is3xxRedirection())
