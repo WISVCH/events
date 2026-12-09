@@ -281,7 +281,7 @@
                             <span class="text-muted font-weight-normal"
                                   th:text="|boekjaar ${booking.header().financialYear()}, periode ${booking.header().period()}, ${booking.header().invoiceDate()}, ${booking.header().description()}, relatiecode ${booking.header().relationCode() ?: '–'}|"></span>
                         </span>
-                        <a th:if="${booking.complete()}" class="btn btn-success btn-sm" th:href="${downloadUrl}">
+                        <a th:if="${booking.complete()}" class="btn btn-success btn-sm" th:href="@{${downloadUrl}}">
                             <i class="fas fa-download" aria-hidden="true"></i> <span th:text="${fileName}"></span>
                         </a>
                         <button th:unless="${booking.complete()}" type="button" class="btn btn-secondary btn-sm" disabled

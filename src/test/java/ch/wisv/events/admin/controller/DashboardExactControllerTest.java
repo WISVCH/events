@@ -181,6 +181,28 @@ public class DashboardExactControllerTest extends ControllerTest {
     }
 
     @Test
+    public void testDownloadLinkIncludesContextPath() throws Exception {
+        // Production and the devcontainer serve the app under /events; the link must keep that prefix.
+        ExactSettings settings = exactConfigService.getSettings();
+        settings.setMollieRelationCode(111);
+        settings.setTransactionCostsAccount(9001);
+        settings.setTopUpAccount(9002);
+        exactConfigService.saveSettings(settings);
+        exactConfigService.saveCommitteeAccount("BEHEER", 4000, false);
+        exactConfigService.saveMapping("BEHEER", PRODUCT_TITLE, null, ExactVatCode.HIGH);
+        paidOrder(2L);
+
+        mockMvc.perform(get("/events/administrator/exact/preview").contextPath("/events")
+                        .param("year", String.valueOf(today.getYear()))
+                        .param("month", String.valueOf(today.getMonthValue()))
+                        .param("system", "MOLLIE")
+                        .param("receivedAmount", "5"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/events/administrator/exact/download?year="
+                        + today.getYear() + "&amp;month=" + today.getMonthValue() + "&amp;system=MOLLIE&amp;receivedAmount=5\"")));
+    }
+
+    @Test
     public void testSaveChoicesThenDownload() throws Exception {
         ExactSettings settings = exactConfigService.getSettings();
         settings.setMollieRelationCode(111);
