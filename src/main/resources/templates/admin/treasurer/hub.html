@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Icons -->
+    <link rel="apple-touch-icon" sizes="180x180" th:href="@{/icons/apple-touch-icon.png}">
+    <link rel="icon" type="image/png" sizes="32x32" th:href="@{/icons/favicon-32x32.png}">
+    <link rel="icon" type="image/png" sizes="16x16" th:href="@{/icons/favicon-16x16.png}">
+    <link rel="manifest" th:href="@{/icons/site.webmanifest}">
+    <link rel="mask-icon" th:href="@{/icons/safari-pinned-tab.svg}" color="#1e274a">
+    <link rel="shortcut icon" th:href="@{/icons/favicon.ico}">
+    <meta name="msapplication-TileColor" content="#2b5797">
+    <meta name="msapplication-config" th:content="@{/icons/browserconfig.xml}">
+    <meta name="theme-color" content="#ffffff">
+
+    <title>CH Events - Dashboard > Treasurer</title>
+
+    <!--Bootstrap core CSS -->
+    <link th:href="@{/webjars/wisvch-bootstrap-theme/dist/css/bootstrap.min.css}" rel="stylesheet">
+    <link rel="stylesheet" href="https://use.typekit.net/uet5duo.css" integrity="sha384-Bg9blBrAm2v7bP2AhXtjHdM8p8EeT4YJLHwfJ/1O257DAiLyqhVtYdCB3dzdZsmb" crossorigin="anonymous">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+    <link th:href="@{/css/dashboard.css}" rel="stylesheet">
+    <link th:href="@{/css/wisvch-dashboard.css}" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/webjars/font-awesome/css/all.min.css}">
+</head>
+
+<body>
+<nav th:replace="~{fragments/header :: header}"></nav>
+
+<div class="container-fluid">
+    <div class="row">
+        <nav th:replace="~{admin/sidebar :: sidebar}"></nav>
+
+        <main class="col-sm-9 ml-sm-auto col-md-10 p-5" role="main">
+            <h1>Treasurer</h1>
+            <p class="text-muted">Pick the export you need.</p>
+
+            <div th:replace="~{fragments/messages :: messages}"></div>
+
+            <div class="row">
+                <div class="col-md-6 col-xl-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title"><i class="fas fa-file-invoice fa-fw" aria-hidden="true"></i> Exact export</h5>
+                            <p class="card-text text-muted flex-grow-1">
+                                The monthly sales booking (verkoopboeking) per payment system, as the file for the Exact import.
+                            </p>
+                            <a class="btn btn-primary align-self-start" th:href="@{/administrator/exact}">Open</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 col-xl-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title"><i class="far fa-money-bill-alt fa-fw" aria-hidden="true"></i> Sales export</h5>
+                            <p class="card-text text-muted flex-grow-1">
+                                Products sold in a month per payment method, with their committee and VAT rate, as a CSV file.
+                            </p>
+                            <a class="btn btn-primary align-self-start" th:href="@{/administrator/salesexport/}">Open</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 col-xl-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title"><i class="fas fa-table fa-fw" aria-hidden="true"></i> Monthly overview</h5>
+                            <p class="card-text text-muted flex-grow-1">
+                                Every product paid through Mollie or CHpay, per month, for all months at once. This was the old treasurer tab.
+                            </p>
+                            <a class="btn btn-primary align-self-start" th:href="@{/administrator/treasurer/overview}">Open</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/webjars/jquery/dist/jquery.slim.min.js}"></script>
+<script th:src="@{/webjars/popper.js/dist/umd/popper.min.js}"></script>
+<script th:src="@{/webjars/bootstrap/dist/js/bootstrap.min.js}"></script>
+</body>
+</html>

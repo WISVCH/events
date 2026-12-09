@@ -39,7 +39,7 @@
     />
     <meta name="theme-color" content="#ffffff" />
 
-    <title>CH Events - Dashboard > Example</title>
+    <title>CH Events - Dashboard > Sales Export</title>
 
     <!--Bootstrap core CSS -->
     <link
@@ -73,12 +73,8 @@
         <nav th:replace="~{admin/sidebar :: sidebar}"></nav>
 
         <main class="col-sm-9 ml-sm-auto col-md-10 p-5" role="main">
-          <h1>
-            Export Sales
-            <a class="badge badge-primary" th:href="@{/administrator/treasurer}">
-              Old Treasurer Tab
-            </a>
-          </h1>
+          <div th:replace="~{admin/treasurer/nav :: nav('sales')}"></div>
+          <h1>Export Sales</h1>
           <div th:replace="~{fragments/messages :: messages}"></div>
           <form
             th:action="@{/administrator/salesexport/csv}"

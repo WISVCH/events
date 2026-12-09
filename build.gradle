@@ -29,7 +29,7 @@ apply plugin: 'org.springframework.boot'
 apply plugin: 'io.spring.dependency-management'
 apply plugin: 'jacoco'
 
-ext['tomcat.version'] = '11.0.29'
+ext['tomcat.version'] = '11.0.30'
 
 repositories {
     mavenCentral()
@@ -92,6 +92,7 @@ dependencies {
     annotationProcessor 'org.projectlombok:lombok:1.18.48'
 
     implementation "com.googlecode.json-simple:json-simple:1.1.1"
+    implementation 'org.apache.poi:poi:5.4.1'
     runtimeOnly 'org.hsqldb:hsqldb'
     runtimeOnly 'org.postgresql:postgresql'
 

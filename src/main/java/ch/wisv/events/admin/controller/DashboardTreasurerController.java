@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 /**
- * DashboardWebhookController class.
+ * Treasurer pages: the page to pick an export, and the monthly overview.
  */
 @Controller
 @RequestMapping("/administrator/treasurer")
@@ -38,14 +38,24 @@ public class DashboardTreasurerController extends DashboardController {
     }
 
     /**
-     * Index of vendor [GET "/"].
+     * Treasurer page where the treasurer picks an export [GET "/"].
+     *
+     * @return path to Thymeleaf template location
+     */
+    @GetMapping
+    public String index() {
+        return "admin/treasurer/hub";
+    }
+
+    /**
+     * Monthly overview: every product paid through Mollie or CHpay, per month, for all months [GET "/overview"].
      *
      * @param model String model
      *
      * @return path to Thymeleaf template location
      */
-    @GetMapping
-    public String index(Model model) {
+    @GetMapping("/overview")
+    public String overview(Model model) {
         model.addAttribute("productMap", this.generateProductMap());
 
         return "admin/treasurer/index";
