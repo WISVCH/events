@@ -104,7 +104,7 @@ dependencies {
     implementation 'org.javatuples:javatuples:1.2'
 
     implementation 'com.auth0:java-jwt:4.6.2'
-    implementation 'com.google.api-client:google-api-client:2.9.3'
+    implementation 'com.google.api-client:google-api-client:2.9.4'
     implementation 'com.google.apis:google-api-services-walletobjects:v1-rev20261111-2.9.2'
 }
 
