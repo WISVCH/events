@@ -33,11 +33,6 @@ public class Event {
     public static final List<Integer> REMINDER_HOURS_OPTIONS = List.of(2, 6, 24, 48);
 
     /**
-     * Reminder setting of newly created events, in hours before the start of the Event.
-     */
-    public static final int DEFAULT_REMINDER_HOURS_BEFORE = 24;
-
-    /**
      * ID of the event, getter only so it can not be changed.
      */
     @Id
@@ -156,7 +151,6 @@ public class Event {
         this.published = EventStatus.NOT_PUBLISHED;
         this.organizedBy = Committee.DEFAULT_ORGANIZER;
         this.categories = new ArrayList<>();
-        this.reminderHoursBefore = DEFAULT_REMINDER_HOURS_BEFORE;
     }
 
     /**
