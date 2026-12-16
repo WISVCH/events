@@ -29,11 +29,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 public class DashboardEventReminderControllerTest extends ControllerTest {
 
     @Test
-    public void testCreateGetDefaultsReminderTo24Hours() throws Exception {
+    public void testCreateGetDefaultsToNoReminder() throws Exception {
         mockMvc.perform(get("/administrator/events/create"))
                 .andExpect(status().is2xxSuccessful())
-                .andExpect(content().string(containsString("<option value=\"24\" selected=\"selected\">24 hours before</option>")))
-                .andExpect(content().string(containsString("<option value=\"\">No reminder</option>")));
+                // No hours option is selected, so the browser shows the first option: No reminder.
+                .andExpect(content().string(containsString("<option value=\"\">No reminder</option>")))
+                .andExpect(content().string(containsString("<option value=\"2\">2 hours before</option>")))
+                .andExpect(content().string(containsString("<option value=\"6\">6 hours before</option>")))
+                .andExpect(content().string(containsString("<option value=\"24\">24 hours before</option>")))
+                .andExpect(content().string(containsString("<option value=\"48\">48 hours before</option>")));
     }
 
     @Test

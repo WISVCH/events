@@ -76,8 +76,8 @@ public class EventReminderServiceTest extends ControllerTest {
     }
 
     @Test
-    public void testNewEventDefaultsToReminder24HoursBefore() {
-        assertEquals(Integer.valueOf(24), new Event().getReminderHoursBefore());
+    public void testNewEventDefaultsToNoReminder() {
+        assertNull(new Event().getReminderHoursBefore());
     }
 
     @Test
