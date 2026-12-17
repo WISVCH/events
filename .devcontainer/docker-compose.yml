@@ -31,7 +31,7 @@ services:
       - oidc
 
   postgres:
-    image: docker.io/library/postgres:15@sha256:868b5ee219026c0f34c99d696d4494ccb3705cf1a18bed1e0b9de64d9c011ccd
+    image: docker.io/library/postgres:15@sha256:3b20550d48c2ef3e63b1ad306b2189e13cea84344278a91d40ad1ece79ccea81
     restart: unless-stopped
     volumes:
       - postgres-data:/var/lib/postgresql/data
