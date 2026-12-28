@@ -41,7 +41,7 @@ services:
       POSTGRES_HOST_AUTH_METHOD: trust
 
   adminer:
-    image: docker.io/library/adminer:latest@sha256:2a6a3a87ce0676808d8eab1558aab09bc4603fb0dbd764be25d5a957b6663296
+    image: docker.io/library/adminer:latest@sha256:352b9b23fd11edf088515c625a9f3b4fcf8fc5c168d6d021556cfd9ef228dd36
     restart: always
     depends_on: 
       - postgres
